@@ -134,6 +134,15 @@ export function MethodPage({ meta }: { meta: Meta }) {
         </tbody>
       </table>
       <p>
+        For Lower and Typical areas, the headline gives the share of indexed hexagons with a strictly higher area value:
+        "fewer reported violent calls than X% of NYC areas."
+      </p>
+      <p>
+        For Higher and Highest areas, it gives the share with a strictly lower area value: "more reported violent calls
+        than X% of NYC areas." Both shares are rounded down and computed separately, so areas that tie on the same value
+        count on neither side.
+      </p>
+      <p>
         The single-block count is shown as a secondary detail, ranked the same way. Its tiers start at{" "}
         {tiers.hex_calls_cutoffs.map((x) => n(x)).join(", ")} calls.
       </p>

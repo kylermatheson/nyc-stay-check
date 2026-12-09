@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { aboutMiles, caveat, n, tierLabel } from "../lib/format";
+import { aboutMiles, caveat, headline, n, tierLabel } from "../lib/format";
 import { nearbyAttractions } from "../lib/places";
-import { tierColor } from "../lib/colors";
+import { tierColor, useScheme } from "../lib/colors";
+import { Gauge } from "./Gauge";
 import type { Lookup, Meta, Places } from "../lib/types";
 
 interface Props {
@@ -14,6 +15,7 @@ export function ResultCard({ meta, places, lookup }: Props) {
   // Counts, attractions and the data caveat sit under "Data details", collapsed by default
   // and collapsed again for each new result.
   const [details, setDetails] = useState(false);
+  const scheme = useScheme();
   useEffect(() => setDetails(false), [lookup]);
 
   if (lookup.kind === "outside") {
@@ -35,16 +37,18 @@ export function ResultCard({ meta, places, lookup }: Props) {
 
   const { hex, usedNearest } = lookup;
   const lowestHex = hex.calls === 0;
+  const h = headline(hex);
   return (
     <section className="card" aria-live="polite">
       {lookup.label && <p className="place">{lookup.label}</p>}
-      <div className="tier" style={{ borderColor: tierColor(hex.area_tier) }}>
-        <span className="swatch" style={{ background: tierColor(hex.area_tier) }} />
+      <div className="tier">
+        <span className="swatch" style={{ background: tierColor(hex.area_tier, scheme) }} />
         {tierLabel(meta, hex.area_tier)}
       </div>
       <p className="headline">
-        This area had more reported violent calls than <b>{hex.area_pct}%</b> of NYC areas.
+        This area had {h.direction} reported violent calls than <b>{h.pct}%</b> of NYC areas.
       </p>
+      <Gauge meta={meta} hex={hex} />
       {usedNearest && (
         <p className="note">There's no street at this exact spot, so this shows the nearest street block.</p>
       )}

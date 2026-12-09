@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TIER_COLORS } from "../lib/colors";
+import { setScheme, tierColor, useScheme } from "../lib/colors";
 import { pct } from "../lib/format";
 import type { Meta } from "../lib/types";
 
@@ -21,6 +21,8 @@ export const DEFAULT_LAYERS: LayerState = { streets: true, hexes: false, calls: 
 
 export function LayerToggles({ layers, onChange }: { layers: LayerState; onChange: (l: LayerState) => void }) {
   const [open, setOpen] = useState(false); // collapsed by default on every screen size
+  const scheme = useScheme();
+  const colorblind = scheme === "colorblind";
   return (
     <div className="map-control layers">
       <button type="button" className="control-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -35,14 +37,28 @@ export function LayerToggles({ layers, onChange }: { layers: LayerState; onChang
               {LAYER_NAMES[k]}
             </label>
           ))}
+          {/* Spec P0-4: swaps every tier color at once (map, legend, card, gauge). */}
+          <div className="scheme-row">
+            <span id="scheme-label">Colorblind-friendly colors</span>
+            <button
+              type="button"
+              role="switch"
+              className="switch"
+              aria-checked={colorblind}
+              aria-labelledby="scheme-label"
+              onClick={() => setScheme(colorblind ? "default" : "colorblind")}
+            />
+          </div>
         </fieldset>
       )}
     </div>
   );
 }
 
-// Legend runs light to dark as reported calls go up (P0-5). Bands and values come from meta.json.
+// Legend runs from fewer to more reported calls in the active tier scale (spec P0-4).
+// Bands and values come from meta.json.
 export function Legend({ meta }: { meta: Meta }) {
+  const scheme = useScheme();
   // Open by default on wider screens, collapsed on phones; the header toggles it.
   // Follows the width live too (rotating a phone, resizing, DevTools device mode),
   // not just the width at page load.
@@ -62,7 +78,7 @@ export function Legend({ meta }: { meta: Meta }) {
     const range = lo === null ? `below ${pct(hi!)}` : hi === null ? `top ${pct(100 - lo)}` : `${pct(lo)} to ${pct(hi)}`;
     const value =
       i === 0 ? `under ${fmt(c[0])}` : i < c.length ? `${fmt(c[i - 1])} to ${fmt(c[i])}` : `${fmt(c[i - 1])} or more`;
-    return { label, range, value, color: TIER_COLORS[i] };
+    return { label, range, value, color: tierColor(i + 1, scheme) };
   });
   return (
     <div className="map-control legend">
@@ -71,7 +87,8 @@ export function Legend({ meta }: { meta: Meta }) {
       </button>
       {open && (
         <div>
-          <p className="legend-sub">Each hex's area: the block and its neighbors. Darker = more reported violent calls.</p>
+          <p className="legend-sub">Each hex's area: the block and its neighbors. {scheme === "colorblind" ? "Blue" : "Green"} = fewer reported violent calls,{" "}
+            {scheme === "colorblind" ? "orange" : "red"} = more.</p>
           <ul>
             {rows.map((r) => (
               <li key={r.label}>

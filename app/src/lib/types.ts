@@ -6,6 +6,7 @@ export interface Hex {
   area_calls: number; // hex + indexed k-ring-1 neighbors
   area_cells: number;
   area_pct: number; // share of indexed hexes with a strictly lower area value
+  area_pct_higher: number; // share with a strictly higher area value (not 100 - area_pct: ties)
   area_tier: number; // 1..4
   hex_pct: number;
   hex_tier: number; // 1..4
@@ -30,6 +31,7 @@ export interface Meta {
   };
   tiers: {
     method: string;
+    fields: { area_pct: string; area_pct_higher: string };
     breaks_pct: number[];
     labels: string[];
     area_rate_cutoffs: number[];

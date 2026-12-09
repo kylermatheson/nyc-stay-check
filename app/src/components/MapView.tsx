@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Circle, CircleMarker, MapContainer, TileLayer, Marker, Polygon, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { cellToBoundary } from "h3-js";
-import { tierColor } from "../lib/colors";
+import { tierColor, useScheme } from "../lib/colors";
 import type { AppData, Lookup } from "../lib/types";
 import { areaCells } from "../lib/lookup";
 import { AttractionsLayer, BoroughLabels, CallsLayer, HexLayer } from "./MapLayers";
@@ -64,6 +64,7 @@ interface Props {
 export function MapView({ data, lookup, layers, located, locating, onLocate, onPick }: Props) {
   const result = lookup?.kind === "result" ? lookup : null;
   const area = result ? areaCells(data, result.cell) : [];
+  const scheme = useScheme();
 
   return (
     <MapContainer center={[40.7, -73.95]} zoom={11} minZoom={9} maxZoom={19} className="map" zoomControl={false} preferCanvas>
@@ -90,7 +91,7 @@ export function MapView({ data, lookup, layers, located, locating, onLocate, onP
           pathOptions={{
             color: "#1f2933",
             weight: c === result!.cell ? 3 : 1.2,
-            fillColor: tierColor(result!.hex.area_tier),
+            fillColor: tierColor(result!.hex.area_tier, scheme),
             fillOpacity: 0.25,
           }}
           interactive={false}

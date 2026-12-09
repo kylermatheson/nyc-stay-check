@@ -441,6 +441,10 @@
   },
   "tiers": {
     "method": "Each hex's area value is the mean violent calls per indexed hex across the hex and its ring of 6 neighbors. Its percentile is the share of all indexed hexes with a strictly lower area value. Tiers are percentile bands.",
+    "fields": {
+      "area_pct": "Share of indexed hexes, in whole percent rounded down, with a strictly lower area value. Used for Higher and Highest areas: more reported violent calls than this share.",
+      "area_pct_higher": "Share of indexed hexes, in whole percent rounded down, with a strictly higher area value. Used for Lower and Typical areas: fewer reported violent calls than this share."
+    },
     "breaks_pct": [25, 75, 90],
     "labels": ["Lower reported activity", "Typical reported activity", "Higher reported activity", "Highest reported activity"],
     "area_rate_cutoffs": [2.5, 28.429, 65.143],

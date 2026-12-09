@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import { cellToBoundary } from "h3-js";
-import { tierColor } from "../lib/colors";
+import { tierColor, useScheme } from "../lib/colors";
 import { loadCallPoints } from "../lib/data";
 import type { AppData } from "../lib/types";
 
@@ -24,8 +24,9 @@ function useLayer(make: () => L.Layer | null, deps: unknown[]) {
   }, [map, ...deps]);
 }
 
-// Every indexed hex, colored by its area tier: lighter = fewer calls, darker = more.
+// Every indexed hex, colored by its area tier in the active scale; redrawn when the scale changes.
 export function HexLayer({ data }: { data: AppData }) {
+  const scheme = useScheme();
   useLayer(() => {
     const g = L.layerGroup();
     for (const h of data.hexes.values()) {
@@ -35,12 +36,12 @@ export function HexLayer({ data }: { data: AppData }) {
         stroke: true,
         color: "#5f6b76",
         weight: 0.3,
-        fillColor: tierColor(h.area_tier),
+        fillColor: tierColor(h.area_tier, scheme),
         fillOpacity: 0.55,
       }).addTo(g);
     }
     return g;
-  }, [data]);
+  }, [data, scheme]);
   return null;
 }
 

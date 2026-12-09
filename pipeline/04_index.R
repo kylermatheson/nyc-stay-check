@@ -147,11 +147,16 @@ hexes <- left_join(hexes, area, by = "h3")
 # Share of indexed hexes with a strictly lower value, in whole percent, so
 # "more reported violent calls than X% of NYC areas" is literally true.
 pct_lower <- function(x) floor(100 * (min_rank(x) - 1) / length(x))
+# Share with a strictly higher value, for "fewer reported violent calls than X%".
+# Computed on its own, never as 100 - pct_lower: ties (such as the zero-call
+# areas) would make that overstate it.
+pct_higher <- function(x) floor(100 * (min_rank(desc(x)) - 1) / length(x))
 tier_of <- function(pct) findInterval(pct, cfg$tier_breaks) + 1L
 
 hexes <- hexes |>
   mutate(
     area_pct = pct_lower(area_rate),
+    area_pct_higher = pct_higher(area_rate),
     area_tier = tier_of(area_pct),
     hex_pct = pct_lower(calls),
     hex_tier = tier_of(hex_pct)
@@ -170,7 +175,7 @@ cutoffs <- function(value, pct) {
 dir.create(cfg$paths$out_dir, showWarnings = FALSE, recursive = TRUE)
 
 hexes_out <- hexes |>
-  select(h3, calls, area_calls, area_cells, area_pct, area_tier, hex_pct, hex_tier) |>
+  select(h3, calls, area_calls, area_cells, area_pct, area_pct_higher, area_tier, hex_pct, hex_tier) |>
   arrange(h3)
 write_json(hexes_out, file.path(cfg$paths$out_dir, "hexes.json"), dataframe = "rows")
 
@@ -238,6 +243,16 @@ meta <- list(
       "Each hex's area value is the mean violent calls per indexed hex across the hex",
       "and its ring of 6 neighbors. Its percentile is the share of all indexed hexes with",
       "a strictly lower area value. Tiers are percentile bands."
+    ),
+    fields = list(
+      area_pct = paste(
+        "Share of indexed hexes, in whole percent rounded down, with a strictly lower area value.",
+        "Used for Higher and Highest areas: more reported violent calls than this share."
+      ),
+      area_pct_higher = paste(
+        "Share of indexed hexes, in whole percent rounded down, with a strictly higher area value.",
+        "Used for Lower and Typical areas: fewer reported violent calls than this share."
+      )
     ),
     breaks_pct = cfg$tier_breaks,
     labels = cfg$tier_labels,

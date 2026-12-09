@@ -66,14 +66,17 @@ check_point <- function(label, lat, lng, expect) {
   if (!in_nyc) {
     return(tibble(label, cell, in_nyc, used_cell = NA_character_, note = "NYC only message",
                   calls = NA, calls_check = NA, area_calls = NA, area_check = NA,
-                  area_pct = NA, pct_check = NA, area_tier = NA, hex_tier = NA,
+                  area_pct = NA, pct_check = NA, area_pct_higher = NA, higher_check = NA,
+                  area_tier = NA, hex_tier = NA,
                   pass = expect == "outside"))
   }
 
   nb <- intersect(get_disk(used, ring_size = cfg$k_ring)[[1]], hexes$h3)
   area_check <- calls_in(nb)
   rate <- row$area_calls / row$area_cells
-  pct_check <- floor(100 * mean(hexes$area_calls / hexes$area_cells < rate - 1e-9))
+  all_rates <- hexes$area_calls / hexes$area_cells
+  pct_check <- floor(100 * mean(all_rates < rate - 1e-9))
+  higher_check <- floor(100 * mean(all_rates > rate + 1e-9))
 
   calls_check <- calls_in(used)
   tibble(
@@ -82,9 +85,10 @@ check_point <- function(label, lat, lng, expect) {
     calls = row$calls, calls_check,
     area_calls = row$area_calls, area_check,
     area_pct = row$area_pct, pct_check,
+    area_pct_higher = row$area_pct_higher, higher_check,
     area_tier = row$area_tier, hex_tier = row$hex_tier,
     pass = expect != "outside" && calls == calls_check && area_calls == area_check &&
-      area_pct == pct_check && length(nb) == row$area_cells &&
+      area_pct == pct_check && area_pct_higher == higher_check && length(nb) == row$area_cells &&
       (expect != "indexed" || used == cell) &&
       (expect != "nearest" || used != cell)
   )
@@ -102,7 +106,7 @@ zero_ok <- all(zero$hex_pct == 0, zero$hex_tier == 1) &&
 
 write_csv(results, here("data", "processed", "phase0_check.csv"))
 print(select(results, label, note, calls, calls_check, area_calls, area_check,
-             area_pct, pct_check, area_tier, pass), n = Inf, width = Inf)
+             area_pct, pct_check, area_pct_higher, higher_check, area_tier, pass), n = Inf, width = Inf)
 message("Zero-call hexes: ", nrow(zero), "; all lowest hex tier and sample of 20 has no raw calls: ", zero_ok)
 
 if (!all(results$pass) || !zero_ok) stop("Phase 0 check failed.")
