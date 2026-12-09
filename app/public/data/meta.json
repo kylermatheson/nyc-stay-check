@@ -1,0 +1,467 @@
+{
+  "generated_at": "2026-12-09T19:08:42Z",
+  "source": {
+    "name": "NYPD Calls for Service (Historic)",
+    "publisher": "NYC Open Data",
+    "dataset_id": "d6zx-ckhd",
+    "url": "https://data.cityofnewyork.us/d/d6zx-ckhd",
+    "downloaded_at": "2026-12-09 07:29:44 UTC"
+  },
+  "date_range": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+  },
+  "filter": {
+    "description": "Violent-call proxy: assault, robbery, firearm, knife and ShotSpotter call types, including shots-fired investigations. Domestic call types (FAMILY, CHILD ABUSE) are left out because they mostly happen inside homes.",
+    "categories": ["assault", "firearm", "knife", "robbery", "shotspotter"],
+    "call_types": [
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): OTHER/INSIDE",
+        "category": "assault",
+        "calls": 23468
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): OTHER/OUTSIDE",
+        "category": "assault",
+        "calls": 21645
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): OTHER/INSIDE",
+        "category": "assault",
+        "calls": 14743
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): OTHER/OUTSIDE",
+        "category": "assault",
+        "calls": 5526
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): WEAPON/OUTSIDE",
+        "category": "assault",
+        "calls": 3592
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): WEAPON/INSIDE",
+        "category": "assault",
+        "calls": 3375
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): OTHER/TRANSIT",
+        "category": "assault",
+        "calls": 2212
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): WEAPON/INSIDE",
+        "category": "assault",
+        "calls": 1294
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): OTHER/TRANSIT",
+        "category": "assault",
+        "calls": 907
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): WEAPON/OUTSIDE",
+        "category": "assault",
+        "calls": 729
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): OTHER/SCHOOL",
+        "category": "assault",
+        "calls": 696
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): OTHER/SCHOOL",
+        "category": "assault",
+        "calls": 512
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): WEAPON/TRANSIT",
+        "category": "assault",
+        "calls": 185
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): OTHER/LTD ACC HWY",
+        "category": "assault",
+        "calls": 96
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): WEAPON/SCHOOL",
+        "category": "assault",
+        "calls": 49
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): WEAPON/TRANSIT",
+        "category": "assault",
+        "calls": 35
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): WEAPON/SCHOOL",
+        "category": "assault",
+        "calls": 25
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): WEAPON/LTD ACC HWY",
+        "category": "assault",
+        "calls": 19
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): OTHER/LTD ACC HWY",
+        "category": "assault",
+        "calls": 10
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): WEAPON/LTD ACC HWY",
+        "category": "assault",
+        "calls": 1
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: FIREARM/OUTSIDE",
+        "category": "firearm",
+        "calls": 5630
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: SHOTS FIRED/OUTSIDE",
+        "category": "firearm",
+        "calls": 3705
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: FIREARM/INSIDE",
+        "category": "firearm",
+        "calls": 3538
+      },
+      {
+        "typ_desc": "DISPUTE: FIREARM/INSIDE",
+        "category": "firearm",
+        "calls": 2935
+      },
+      {
+        "typ_desc": "DISPUTE: FIREARM/OUTSIDE",
+        "category": "firearm",
+        "calls": 2720
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: SHOTS FIRED/INSIDE",
+        "category": "firearm",
+        "calls": 1594
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): SHOTS/OUTSIDE",
+        "category": "firearm",
+        "calls": 978
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): SHOTS/INSIDE",
+        "category": "firearm",
+        "calls": 880
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: FIREARM/TRANSIT",
+        "category": "firearm",
+        "calls": 372
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): SHOTS/INSIDE",
+        "category": "firearm",
+        "calls": 242
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: FIREARM/LTD ACC HWY",
+        "category": "firearm",
+        "calls": 184
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: FIREARM/SCHOOL",
+        "category": "firearm",
+        "calls": 99
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): SHOTS/OUTSIDE",
+        "category": "firearm",
+        "calls": 74
+      },
+      {
+        "typ_desc": "DISPUTE: FIREARM/TRANSIT",
+        "category": "firearm",
+        "calls": 53
+      },
+      {
+        "typ_desc": "DISPUTE: FIREARM/LTD ACC HWY",
+        "category": "firearm",
+        "calls": 49
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: SHOTS FIRED/SCHOOL",
+        "category": "firearm",
+        "calls": 47
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: SHOTS FIRED/TRANSIT",
+        "category": "firearm",
+        "calls": 27
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): SHOTS/TRANSIT",
+        "category": "firearm",
+        "calls": 24
+      },
+      {
+        "typ_desc": "DISPUTE: FIREARM/SCHOOL",
+        "category": "firearm",
+        "calls": 10
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): SHOTS/SCHOOL",
+        "category": "firearm",
+        "calls": 9
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): SHOTS/TRANSIT",
+        "category": "firearm",
+        "calls": 3
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): SHOTS/LTD ACC HWY",
+        "category": "firearm",
+        "calls": 2
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): SHOTS/SCHOOL",
+        "category": "firearm",
+        "calls": 1
+      },
+      {
+        "typ_desc": "DISPUTE: KNIFE/INSIDE",
+        "category": "knife",
+        "calls": 7692
+      },
+      {
+        "typ_desc": "DISPUTE: KNIFE/OUTSIDE",
+        "category": "knife",
+        "calls": 5270
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: KNIFE/OUTSIDE",
+        "category": "knife",
+        "calls": 4141
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: KNIFE/INSIDE",
+        "category": "knife",
+        "calls": 2549
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): KNIFE/OUTSIDE",
+        "category": "knife",
+        "calls": 2475
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): KNIFE/INSIDE",
+        "category": "knife",
+        "calls": 2412
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): KNIFE/INSIDE",
+        "category": "knife",
+        "calls": 1266
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: KNIFE/TRANSIT",
+        "category": "knife",
+        "calls": 1028
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): KNIFE/OUTSIDE",
+        "category": "knife",
+        "calls": 402
+      },
+      {
+        "typ_desc": "DISPUTE: KNIFE/TRANSIT",
+        "category": "knife",
+        "calls": 339
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): KNIFE/TRANSIT",
+        "category": "knife",
+        "calls": 220
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: KNIFE/SCHOOL",
+        "category": "knife",
+        "calls": 80
+      },
+      {
+        "typ_desc": "DISPUTE: KNIFE/SCHOOL",
+        "category": "knife",
+        "calls": 38
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): KNIFE/TRANSIT",
+        "category": "knife",
+        "calls": 28
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): KNIFE/SCHOOL",
+        "category": "knife",
+        "calls": 24
+      },
+      {
+        "typ_desc": "DISPUTE: KNIFE/LTD ACC HWY",
+        "category": "knife",
+        "calls": 20
+      },
+      {
+        "typ_desc": "INVESTIGATE/POSSIBLE CRIME: KNIFE/LTD ACC HWY",
+        "category": "knife",
+        "calls": 14
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): KNIFE/SCHOOL",
+        "category": "knife",
+        "calls": 13
+      },
+      {
+        "typ_desc": "ASSAULT (IN PROGRESS): KNIFE/LTD ACC HWY",
+        "category": "knife",
+        "calls": 4
+      },
+      {
+        "typ_desc": "ASSAULT (PAST): KNIFE/LTD ACC HWY",
+        "category": "knife",
+        "calls": 1
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): OTHER/OUTSIDE",
+        "category": "robbery",
+        "calls": 5492
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): OTHER/INSIDE",
+        "category": "robbery",
+        "calls": 3146
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): OTHER/OUTSIDE",
+        "category": "robbery",
+        "calls": 3081
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): OTHER/INSIDE",
+        "category": "robbery",
+        "calls": 2660
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): COMMERCIAL",
+        "category": "robbery",
+        "calls": 1473
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): RESIDENCE",
+        "category": "robbery",
+        "calls": 738
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): OTHER/TRANSIT",
+        "category": "robbery",
+        "calls": 478
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): COMMERCIAL",
+        "category": "robbery",
+        "calls": 346
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): OTHER/TRANSIT",
+        "category": "robbery",
+        "calls": 304
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): RESIDENCE",
+        "category": "robbery",
+        "calls": 241
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): BANK",
+        "category": "robbery",
+        "calls": 100
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): OTHER/SCHOOL",
+        "category": "robbery",
+        "calls": 44
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): BANK",
+        "category": "robbery",
+        "calls": 24
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): OTHER/LTD ACC HWY",
+        "category": "robbery",
+        "calls": 22
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): OTHER/SCHOOL",
+        "category": "robbery",
+        "calls": 15
+      },
+      {
+        "typ_desc": "ROBBERY (PAST): OTHER/LTD ACC HWY",
+        "category": "robbery",
+        "calls": 9
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): COMMERCIAL/TRANSIT",
+        "category": "robbery",
+        "calls": 3
+      },
+      {
+        "typ_desc": "ROBBERY (IN PROGRESS): COMMERCIAL/LTD ACC HWY",
+        "category": "robbery",
+        "calls": 1
+      },
+      {
+        "typ_desc": "SHOT SPOTTER",
+        "category": "shotspotter",
+        "calls": 9336
+      }
+    ]
+  },
+  "h3": {
+    "resolution": 9,
+    "k_ring": 1,
+    "mean_hex_area_km2": 0.106
+  },
+  "index": {
+    "street_types": ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "trunk_link", "primary_link", "secondary_link", "tertiary_link"],
+    "street_sample_m": 25,
+    "call_locations": 36768,
+    "street_source": "OpenStreetMap contributors (Overpass API), bridges and tunnels excluded",
+    "boundary_source": "NYC Open Data, Borough Boundaries (gthc-hcne), water areas excluded"
+  },
+  "tiers": {
+    "method": "Each hex's area value is the mean violent calls per indexed hex across the hex and its ring of 6 neighbors. Its percentile is the share of all indexed hexes with a strictly lower area value. Tiers are percentile bands.",
+    "breaks_pct": [25, 75, 90],
+    "labels": ["Lower reported activity", "Typical reported activity", "Higher reported activity", "Highest reported activity"],
+    "area_rate_cutoffs": [2.5, 28.429, 65.143],
+    "hex_calls_cutoffs": [2, 27, 66]
+  },
+  "counts": {
+    "citywide_total_calls": 7038861,
+    "violent_calls_downloaded": 157838,
+    "violent_calls_missing_coords": 0,
+    "violent_calls_outside_nyc": 14,
+    "violent_calls_indexed": 157824,
+    "violent_calls_by_category": {
+      "assault": 79119,
+      "firearm": 23176,
+      "knife": 28016,
+      "robbery": 18177,
+      "shotspotter": 9336
+    },
+    "hexes_indexed": 6962,
+    "hexes_with_street": 6900,
+    "hexes_call_only": 62,
+    "hexes_zero_calls": 1292
+  }
+}

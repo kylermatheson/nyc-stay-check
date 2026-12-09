@@ -1,0 +1,539 @@
+---
+title: "NYC Violent-Crime Index Maps"
+author: "Kyle Matheson"
+format:
+  html:
+    toc: true
+    embed-resources: true
+  typst:
+    toc: true
+editor: visual
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+
+library(tidyverse)
+library(here)
+library(ggplot2)
+library(maps)
+library(sf)
+library(osmdata)
+library(h3jsr)
+library(leaflet)
+library(mapview)
+
+theme_set(theme_minimal())
+```
+
+## Purpose
+
+These maps show reported violent-crime activity in New York City and Manhattan's major tourist areas.
+
+## Data
+
+The analysis uses geocoded NYPD calls-for-service records from the available project data.
+
+```{r}
+#| label: load-data
+
+calls <- read_csv(
+  here("data", "raw", "nyc_nypd_calls_for_service_year_extract.csv"),
+  show_col_types = FALSE
+)
+```
+
+```{r}
+#| label: clean-data
+
+calls_clean <- calls |>
+  filter(!is.na(latitude), !is.na(longitude)) |>
+  mutate(
+    incident_date = as.Date(incident_date),
+    borough = str_to_title(boro_nm),
+    call_type = str_to_upper(typ_desc)
+  )
+
+# Violent-crime proxy: assault, robbery, firearm, knife, and ShotSpotter calls.
+violent_calls <- calls_clean |>
+  filter(str_detect(call_type, "ASSAULT|ROBBERY|FIREARM|KNIFE|SHOT SPOTTER"))
+
+# Actual NYC borough outlines from the maps package.
+nyc_map <- ggplot2::map_data("county") |>
+  filter(
+    region == "new york",
+    subregion %in% c("bronx", "kings", "new york", "queens", "richmond")
+  )
+
+# Uber H3 resolution 9 assigns every violent-call point to a true hexagonal cell.
+violent_points <- st_as_sf(
+  violent_calls,
+  coords = c("longitude", "latitude"),
+  crs = 4326,
+  remove = FALSE
+)
+
+# Calls can share the same reported coordinates, so one visible marker does
+# not imply one call. Aggregate overlapping locations and show the count in
+# the popup instead of drawing stacked dots on top of one another.
+violent_locations <- violent_calls |>
+  count(longitude, latitude, name = "calls_at_location")
+
+violent_h3 <- violent_calls |>
+  mutate(h3_cell = point_to_cell(st_geometry(violent_points), res = 9)) |>
+  count(h3_cell, name = "violent_calls") |>
+  mutate(
+    crime_index = ntile(violent_calls, 4),
+    index_level = factor(
+      crime_index,
+      levels = 1:4,
+      labels = c("Low", "Moderate", "High", "Very high")
+    )
+  )
+
+violent_h3_sf <- violent_h3 |>
+  st_as_sf(
+    geometry = cell_to_polygon(violent_h3$h3_cell),
+    crs = 4326
+  )
+
+manhattan_points <- violent_points |>
+  filter(borough == "Manhattan")
+
+manhattan_h3 <- manhattan_points |>
+  st_drop_geometry() |>
+  mutate(h3_cell = point_to_cell(st_geometry(manhattan_points), res = 9)) |>
+  count(h3_cell, name = "violent_calls")
+
+manhattan_h3_sf <- manhattan_h3 |>
+  st_as_sf(
+    geometry = cell_to_polygon(manhattan_h3$h3_cell),
+    crs = 4326
+  )
+
+# OpenStreetMap street geometry for the detailed Manhattan map.
+street_file <- here("data", "processed", "manhattan_osm_streets.rds")
+
+if (file.exists(street_file)) {
+  manhattan_streets <- readRDS(street_file)
+} else {
+  manhattan_query <- opq(
+    bbox = c(-74.02, 40.70, -73.93, 40.88),
+    timeout = 90
+  ) |>
+    add_osm_features(
+      features = c(
+        "\"highway\"=\"primary\"",
+        "\"highway\"=\"secondary\"",
+        "\"highway\"=\"tertiary\""
+      )
+    )
+
+  manhattan_streets <- osmdata_sf(manhattan_query)$osm_lines |>
+    select(osm_id, highway, name, geometry)
+
+  dir.create(dirname(street_file), showWarnings = FALSE, recursive = TRUE)
+  saveRDS(manhattan_streets, street_file)
+}
+
+nyc_attractions <- tribble(
+  ~name, ~borough, ~longitude, ~latitude,
+  "Empire State Building", "Manhattan", -73.9857, 40.7484,
+  "Central Park", "Manhattan", -73.9654, 40.7829,
+  "Statue of Liberty", "Manhattan", -74.0445, 40.6892,
+  "9/11 Memorial", "Manhattan", -74.0134, 40.7115,
+  "Times Square", "Manhattan", -73.9851, 40.7580,
+  "Brooklyn Bridge Park", "Brooklyn", -73.9969, 40.7023,
+  "Prospect Park", "Brooklyn", -73.9693, 40.6602,
+  "Coney Island Boardwalk", "Brooklyn", -74.0017, 40.5755,
+  "Yankee Stadium", "Bronx", -73.9262, 40.8296,
+  "Bronx Zoo", "Bronx", -73.8770, 40.8506,
+  "Flushing Meadows Corona Park", "Queens", -73.8448, 40.7411,
+  "Citi Field", "Queens", -73.8466, 40.7571,
+  "Queens Museum", "Queens", -73.8466, 40.7457,
+  "Staten Island Ferry Terminal", "Staten Island", -74.0133, 40.6437,
+  "Snug Harbor Cultural Center", "Staten Island", -74.1021, 40.6437
+)
+
+borough_labels <- tribble(
+  ~name, ~longitude, ~latitude,
+  "Bronx", -73.87, 40.85,
+  "Manhattan", -73.97, 40.78,
+  "Brooklyn", -73.94, 40.65,
+  "Queens", -73.82, 40.73,
+  "Staten Island", -74.15, 40.58
+)
+
+manhattan_popup <- paste0(
+  "<b>", manhattan_points$call_type, "</b><br>",
+  "Date: ", manhattan_points$incident_date, "<br>",
+  "Borough: Manhattan"
+)
+
+violent_location_popup <- paste0(
+  "<b>Reported violent-call location</b><br>",
+  "Calls at this coordinate: ", violent_locations$calls_at_location,
+  "<br><small>Several calls may share one marker.</small>"
+)
+
+attractions_popup <- paste0(
+  "<b>", nyc_attractions$name, "</b><br>",
+  "Borough: ", nyc_attractions$borough
+)
+
+manhattan_h3_popup <- paste0(
+  "<b>H3 cell</b><br>",
+  "Reported violent calls: ", manhattan_h3_sf$violent_calls
+)
+
+```
+
+## NYC Interactive Crime Index
+
+The merged map lets you toggle streets, H3 colors, individual violent calls, and major attractions while zooming from all of New York City into Manhattan.
+
+```{r}
+#| label: nyc-interactive-crime-map
+
+nyc_h3_pal <- colorNumeric(
+  palette = "viridis",
+  domain = violent_h3_sf$violent_calls
+)
+
+h3_centers <- st_coordinates(st_centroid(violent_h3_sf))
+h3_lookup <- violent_h3_sf |>
+  st_drop_geometry() |>
+  transmute(
+    lng = h3_centers[, 1],
+    lat = h3_centers[, 2],
+    violent_calls
+  )
+
+h3_lookup_json <- jsonlite::toJSON(
+  h3_lookup,
+  dataframe = "rows",
+  auto_unbox = TRUE
+)
+
+attractions_lookup_json <- jsonlite::toJSON(
+  nyc_attractions,
+  dataframe = "rows",
+  auto_unbox = TRUE
+)
+
+# User-selected center for the location signal.
+h3_median <- 10
+
+airbnb_search_control <- htmltools::div(
+  id = "airbnb-search-control",
+  style = "background:white; padding:8px; border-radius:4px; box-shadow:0 1px 5px rgba(0,0,0,.4);",
+  htmltools::tags$input(
+    id = "airbnb-address",
+    type = "text",
+    placeholder = "Enter Airbnb address",
+    style = "width:220px; padding:6px; border:1px solid #999; border-radius:3px;"
+  ),
+  htmltools::tags$button(
+    id = "airbnb-search-button",
+    type = "button",
+    "Find location",
+    style = "margin-left:5px; padding:6px 9px;"
+  ),
+  htmltools::tags$div(
+    id = "airbnb-search-status",
+    style = "margin-top:4px; font-size:12px; color:#555;"
+  ),
+  htmltools::tags$div(
+    id = "airbnb-location-summary",
+    style = "display:none; margin-top:8px; max-width:320px; font-size:12px;"
+  )
+)
+
+fullscreen_control <- htmltools::tags$button(
+  id = "map-fullscreen-button",
+  type = "button",
+  "Full screen map",
+  style = "background:white; padding:7px 9px; border:1px solid #999; border-radius:4px; box-shadow:0 1px 5px rgba(0,0,0,.4); cursor:pointer;"
+)
+
+nyc_map_widget <- leaflet(options = leafletOptions(preferCanvas = TRUE)) |>
+  addProviderTiles(
+    providers$OpenStreetMap.Mapnik,
+    group = "OpenStreetMap streets"
+  ) |>
+  addPolylines(
+    data = manhattan_streets,
+    color = "#6b7280",
+    weight = 1,
+    opacity = 0.55,
+    group = "OpenStreetMap streets"
+  ) |>
+  addPolygons(
+    data = violent_h3_sf,
+    fillColor = ~nyc_h3_pal(violent_calls),
+    fillOpacity = 0.45,
+    color = "#555555",
+    weight = 0.35,
+    popup = paste0(
+      "<b>H3 crime cell</b><br>Reported violent calls: ",
+      violent_h3_sf$violent_calls
+    ),
+    group = "H3 crime index"
+  ) |>
+  addCircleMarkers(
+    data = violent_locations,
+    lng = ~longitude,
+    lat = ~latitude,
+    radius = ~pmin(10, 3 + 2 * sqrt(calls_at_location)),
+    stroke = FALSE,
+    fillColor = "#102a72",
+    fillOpacity = 0.75,
+    popup = violent_location_popup,
+    group = "Individual violent calls"
+  ) |>
+  addCircleMarkers(
+    data = nyc_attractions,
+    lng = ~longitude,
+    lat = ~latitude,
+    radius = 6,
+    color = "#b22222",
+    fillColor = "#ffffff",
+    fillOpacity = 1,
+    popup = attractions_popup,
+    group = "Major attractions"
+  ) |>
+  addLabelOnlyMarkers(
+    data = borough_labels,
+    lng = ~longitude,
+    lat = ~latitude,
+    label = ~name,
+    labelOptions = labelOptions(
+      noHide = TRUE,
+      permanent = TRUE,
+      textOnly = TRUE,
+      direction = "center",
+      textsize = "14px",
+      style = list(
+        "font-weight" = "bold",
+        "color" = "#263238",
+        "text-shadow" = "1px 1px 3px white",
+        "background-color" = "rgba(255, 255, 255, 0.65)",
+        "padding" = "2px 4px",
+        "border-radius" = "3px"
+      )
+    ),
+    options = markerOptions(zIndexOffset = 1000),
+    group = "Borough labels"
+  ) |>
+  addLayersControl(
+    overlayGroups = c(
+      "OpenStreetMap streets",
+      "H3 crime index",
+      "Individual violent calls",
+      "Major attractions",
+      "Borough labels"
+    ),
+    options = layersControlOptions(collapsed = TRUE)
+  ) |>
+  addLegend(
+    position = "bottomright",
+    pal = nyc_h3_pal,
+    values = violent_h3_sf$violent_calls,
+    title = "Violent calls per H3 cell<br><small>Light colors = more calls</small>",
+    labFormat = labelFormat(big.mark = ",")
+  ) |>
+  addControl(
+    html = airbnb_search_control,
+    position = "topleft",
+    className = "airbnb-search-wrapper"
+  ) |>
+  addControl(
+    html = fullscreen_control,
+    position = "bottomleft",
+    className = "fullscreen-wrapper"
+  ) |>
+  setView(lng = -73.95, lat = 40.70, zoom = 10) |>
+  hideGroup("Individual violent calls")
+
+htmlwidgets::onRender(
+  nyc_map_widget,
+  htmlwidgets::JS(
+    paste0(
+      "function(el, x) {
+      var map = this;
+      var h3Lookup = ", h3_lookup_json, ";
+      var attractionsLookup = ", attractions_lookup_json, ";
+      var h3Median = ", h3_median, ";
+      var input = document.getElementById('airbnb-address');
+      var button = document.getElementById('airbnb-search-button');
+      var status = document.getElementById('airbnb-search-status');
+      var summary = document.getElementById('airbnb-location-summary');
+
+      function distanceSquared(lat1, lon1, lat2, lon2) {
+        var dx = (lon2 - lon1) * Math.cos(lat1 * Math.PI / 180);
+        var dy = lat2 - lat1;
+        return dx * dx + dy * dy;
+      }
+
+      function nearestCell(lat, lon) {
+        var nearest = h3Lookup[0];
+        var nearestDistance = Infinity;
+        h3Lookup.forEach(function(cell) {
+          var distance = distanceSquared(lat, lon, cell.lat, cell.lng);
+          if (distance < nearestDistance) {
+            nearest = cell;
+            nearestDistance = distance;
+          }
+        });
+        return nearest;
+      }
+
+      function nearbyAttractions(lat, lon) {
+        return attractionsLookup.filter(function(attraction) {
+          return distanceSquared(lat, lon, attraction.latitude, attraction.longitude) < 0.0145 * 0.0145;
+        });
+      }
+
+      function renderLocationSummary(result, lat, lon, cell) {
+        var displayName = (result.display_name || '').toLowerCase();
+        var borough = 'New York City';
+        if (displayName.indexOf('staten island') >= 0) borough = 'Staten Island';
+        else if (displayName.indexOf('brooklyn') >= 0) borough = 'Brooklyn';
+        else if (displayName.indexOf('queens') >= 0) borough = 'Queens';
+        else if (displayName.indexOf('bronx') >= 0) borough = 'Bronx';
+        else if (displayName.indexOf('manhattan') >= 0) borough = 'Manhattan';
+        else if (result.address) borough = result.address.borough || result.address.city_district || result.address.city || borough;
+        var activity;
+        var activityColor;
+        if (cell.violent_calls < h3Median) {
+          activity = 'More favorable';
+          activityColor = '#287d3c';
+        } else if (cell.violent_calls === h3Median) {
+          activity = 'Middle range';
+          activityColor = '#9a6700';
+        } else {
+          activity = 'Less favorable';
+          activityColor = '#b42318';
+        }
+
+        var attractions = nearbyAttractions(lat, lon);
+        var attractionText = attractions.length
+          ? attractions.map(function(attraction) { return attraction.name; }).join(', ')
+          : 'No listed major attraction within about one mile';
+
+        summary.style.display = 'block';
+        summary.style.borderLeft = '4px solid ' + activityColor;
+        summary.style.paddingLeft = '6px';
+        summary.innerHTML = '<b>Location summary</b>' +
+          '<table><tr><td><b>Borough</b></td><td>' + borough + '</td></tr>' +
+          '<tr><td><b>H3 violent calls</b></td><td>' + cell.violent_calls + '</td></tr>' +
+          '<tr><td><b>Location signal</b></td><td><b>' + activity + '</b></td></tr>' +
+          '<tr><td><b>Nearby attractions</b></td><td>' + attractionText + '</td></tr>' +
+          '</table>';
+      }
+
+      function findAddress() {
+        var address = input.value.trim();
+        if (!address) {
+          status.textContent = 'Enter an address first.';
+          return;
+        }
+
+        status.textContent = 'Searching...';
+        var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=' + encodeURIComponent(address);
+
+        fetch(url)
+          .then(function(response) { return response.json(); })
+          .then(function(results) {
+            if (!results.length) {
+              status.textContent = 'Address not found. Try adding NYC or a ZIP code.';
+              return;
+            }
+
+            var result = results[0];
+            var lat = Number(result.lat);
+            var lon = Number(result.lon);
+
+            if (lat < 40.49 || lat > 40.93 || lon < -74.26 || lon > -73.68) {
+              status.textContent = 'That address is outside the NYC map area.';
+              summary.style.display = 'none';
+              return;
+            }
+
+            map.setView([lat, lon], 16);
+            if (map.airbnbSearchMarker) {
+              map.removeLayer(map.airbnbSearchMarker);
+            }
+            map.airbnbSearchMarker = L.marker([lat, lon])
+              .addTo(map)
+              .bindPopup('<b>Airbnb search location</b><br>' + result.display_name)
+              .openPopup();
+            renderLocationSummary(result, lat, lon, nearestCell(lat, lon));
+            status.textContent = 'Location found.';
+          })
+          .catch(function() {
+            status.textContent = 'Search failed. Check your internet connection and try again.';
+          });
+      }
+
+      button.addEventListener('click', findAddress);
+      input.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') findAddress();
+      });
+
+      var fullscreenButton = document.getElementById('map-fullscreen-button');
+      var mapContainer = map.getContainer();
+
+      function updateFullscreenButton() {
+        fullscreenButton.textContent = document.fullscreenElement === mapContainer
+          ? 'Exit full screen'
+          : 'Full screen map';
+        setTimeout(function() { map.invalidateSize(); }, 100);
+      }
+
+      fullscreenButton.addEventListener('click', function() {
+        if (document.fullscreenElement === mapContainer) {
+          document.exitFullscreen();
+        } else if (mapContainer.requestFullscreen) {
+          mapContainer.requestFullscreen();
+        }
+      });
+      document.addEventListener('fullscreenchange', updateFullscreenButton);
+
+      var legend = document.querySelector('.leaflet-control.info.legend');
+      if (legend) {
+        var legendToggle = document.createElement('button');
+        legendToggle.type = 'button';
+        legendToggle.textContent = 'Legend +';
+        legendToggle.title = 'Show or hide the color legend';
+        legendToggle.style.cssText = 'display:block; width:100%; border:0; background:transparent; font-weight:bold; font-size:14px; text-align:left; cursor:pointer; padding:0;';
+        legend.insertBefore(legendToggle, legend.firstChild);
+
+        var legendItems = Array.prototype.slice.call(legend.children).filter(function(child) {
+          return child !== legendToggle;
+        });
+        var legendCollapsed = true;
+
+        function updateLegend() {
+          legendItems.forEach(function(item) {
+            item.style.display = legendCollapsed ? 'none' : '';
+          });
+          legendToggle.textContent = legendCollapsed ? 'Legend +' : 'Legend −';
+          legend.setAttribute('aria-expanded', String(!legendCollapsed));
+        }
+
+        legendToggle.addEventListener('click', function() {
+          legendCollapsed = !legendCollapsed;
+          updateLegend();
+        });
+        updateLegend();
+      }
+      }"
+    )
+  )
+)
+```

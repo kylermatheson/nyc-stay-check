@@ -1,0 +1,15 @@
+label,cell,in_nyc,used_cell,note,calls,calls_check,area_calls,area_check,area_pct,pct_check,area_tier,hex_tier,pass
+"Empire State Building, Manhattan",892a100d2d7ffff,TRUE,892a100d2d7ffff,in index,83,83,832,832,97,97,4,4,TRUE
+"Times Square, Manhattan",892a100d67bffff,TRUE,892a100d67bffff,in index,211,211,1498,1498,99,99,4,4,TRUE
+"Grand Central, Manhattan",892a100d62bffff,TRUE,892a100d62bffff,in index,132,132,469,469,90,90,4,4,TRUE
+"7th Ave & 9th St, Park Slope",892a1077417ffff,TRUE,892a1077417ffff,in index,83,83,169,169,71,71,2,4,TRUE
+"Bedford Ave L, Williamsburg",892a100ded3ffff,TRUE,892a100ded3ffff,in index,28,28,198,198,74,74,2,3,TRUE
+"30th Ave & Steinway St, Astoria",892a100f31bffff,TRUE,892a100f31bffff,in index,65,65,223,223,77,77,3,3,TRUE
+"Main St & Roosevelt Ave, Flushing",892a100e063ffff,TRUE,892a100e063ffff,in index,161,161,573,573,93,93,4,4,TRUE
+"Yankee Stadium, Bronx",892a100a86fffff,TRUE,892a100a86fffff,in index,185,185,518,518,92,92,4,4,TRUE
+Fordham Rd & Grand Concourse,892a100ac8bffff,TRUE,892a100ac8bffff,in index,221,221,1606,1606,99,99,4,4,TRUE
+"St. George Ferry Terminal, SI",892a1070bb7ffff,TRUE,892a1070bb7ffff,in index,46,46,128,128,72,72,2,3,TRUE
+"Central Park, Great Lawn",892a1008957ffff,TRUE,892a1008957ffff,in index,0,0,38,38,37,37,2,1,TRUE
+"Central Park, Turtle Pond",892a100897bffff,TRUE,892a1008947ffff,nearest street hex,6,6,24,24,32,32,2,2,TRUE
+Hudson River (open water),892a1072547ffff,FALSE,NA,NYC only message,NA,NA,NA,NA,NA,NA,NA,NA,TRUE
+"Hoboken, NJ",892a107214bffff,FALSE,NA,NYC only message,NA,NA,NA,NA,NA,NA,NA,NA,TRUE

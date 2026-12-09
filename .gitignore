@@ -1,0 +1,29 @@
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+.quarto/
+*_files/
+analysis/*.html
+analysis/*.pdf
+
+# Data: raw downloads and large caches stay out of git (see data/README.md)
+data/raw/
+data/processed/*.rds
+data/processed/*.geojson
+
+# App
+node_modules/
+dist/
+*.tsbuildinfo
+
+.DS_Store
+.env

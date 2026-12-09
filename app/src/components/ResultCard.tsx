@@ -1,0 +1,87 @@
+import { useEffect, useState } from "react";
+import { aboutMiles, caveat, n, tierLabel } from "../lib/format";
+import { nearbyAttractions } from "../lib/places";
+import { tierColor } from "../lib/colors";
+import type { Lookup, Meta, Places } from "../lib/types";
+
+interface Props {
+  meta: Meta;
+  places: Places;
+  lookup: Lookup;
+}
+
+export function ResultCard({ meta, places, lookup }: Props) {
+  // Counts, attractions and the data caveat sit under "Data details", collapsed by default
+  // and collapsed again for each new result.
+  const [details, setDetails] = useState(false);
+  useEffect(() => setDetails(false), [lookup]);
+
+  if (lookup.kind === "outside") {
+    return (
+      <section className="card message" aria-live="polite">
+        <strong>This app covers NYC only.</strong>
+        <p>That location is outside New York City's five boroughs, so there is no result to show.</p>
+      </section>
+    );
+  }
+  if (lookup.kind === "no-street-nearby") {
+    return (
+      <section className="card message" aria-live="polite">
+        <strong>No street area near this point.</strong>
+        <p>Try a point closer to a street, or search an address.</p>
+      </section>
+    );
+  }
+
+  const { hex, usedNearest } = lookup;
+  const lowestHex = hex.calls === 0;
+  return (
+    <section className="card" aria-live="polite">
+      {lookup.label && <p className="place">{lookup.label}</p>}
+      <div className="tier" style={{ borderColor: tierColor(hex.area_tier) }}>
+        <span className="swatch" style={{ background: tierColor(hex.area_tier) }} />
+        {tierLabel(meta, hex.area_tier)}
+      </div>
+      <p className="headline">
+        This area had more reported violent calls than <b>{hex.area_pct}%</b> of NYC areas.
+      </p>
+      {usedNearest && (
+        <p className="note">There's no street at this exact spot, so this shows the nearest street block.</p>
+      )}
+      <button
+        type="button"
+        className="details-toggle"
+        aria-expanded={details}
+        aria-controls="data-details"
+        onClick={() => setDetails(!details)}
+      >
+        Data details <span aria-hidden="true">{details ? "▾" : "▸"}</span>
+      </button>
+      <div id="data-details" hidden={!details}>
+      <dl className="stats">
+        <dt>Calls in this area</dt>
+        <dd>
+          {n(hex.area_calls)} <span className="muted">({hex.area_cells} blocks: this one and its neighbors)</span>
+        </dd>
+        <dt>Calls in this block alone</dt>
+        <dd>
+          {n(hex.calls)}
+          {lowestHex ? (
+            <span className="muted">, lowest tier</span>
+          ) : (
+            <span className="muted">, {tierLabel(meta, hex.hex_tier).toLowerCase()}</span>
+          )}
+        </dd>
+      </dl>
+      <p className="nearby">
+        <span className="muted">Major attractions within {aboutMiles(places.attraction_radius_m)}: </span>
+        {(() => {
+          const near = nearbyAttractions(places, lookup.lat, lookup.lng);
+          return near.length ? near.map((a) => a.name).join(", ") : "none on our list";
+        })()}
+      </p>
+      <p className="caveat">{caveat(meta)}</p>
+      </div>
+    </section>
+  );
+}
