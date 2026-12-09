@@ -1,4 +1,4 @@
-import { gridRingUnsafe, gridDisk, latLngToCell } from "h3-js";
+import { cellArea, gridRingUnsafe, gridDisk, latLngToCell } from "h3-js";
 import { inBoundary } from "./geo";
 import type { AppData, Lookup } from "./types";
 
@@ -32,7 +32,12 @@ export function lookupPoint(data: AppData, lat: number, lng: number, label?: str
   return { kind: "no-street-nearby", lat, lng, label };
 }
 
-// The hex plus its indexed neighbors: the cells summed into area_calls.
-export function areaCells(data: AppData, cell: string): string[] {
-  return gridDisk(cell, data.meta.h3.k_ring).filter((c) => data.hexes.has(c));
+// Radius of the circle the map draws around the pin for the area: the same
+// area as the hex plus its k-ring neighbors. The headline is one number (the
+// mean over the group), so the map draws one shape filled with its tier. The
+// full disk sets the size, so the circle is the same everywhere, even on the
+// waterfront where some neighbors aren't indexed.
+export function areaRadiusM(data: AppData, cell: string): number {
+  const m2 = gridDisk(cell, data.meta.h3.k_ring).reduce((sum, c) => sum + cellArea(c, "m2"), 0);
+  return Math.sqrt(m2 / Math.PI);
 }

@@ -1,10 +1,9 @@
 import { useEffect } from "react";
-import { Circle, CircleMarker, MapContainer, TileLayer, Marker, Polygon, useMap, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, Pane, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
-import { cellToBoundary } from "h3-js";
 import { tierColor, useScheme } from "../lib/colors";
 import type { AppData, Lookup } from "../lib/types";
-import { areaCells } from "../lib/lookup";
+import { areaRadiusM } from "../lib/lookup";
 import { AttractionsLayer, BoroughLabels, CallsLayer, HexLayer } from "./MapLayers";
 import type { LayerState } from "./MapControls";
 import { ControlStack } from "./ControlStack";
@@ -63,7 +62,8 @@ interface Props {
 
 export function MapView({ data, lookup, layers, located, locating, onLocate, onPick }: Props) {
   const result = lookup?.kind === "result" ? lookup : null;
-  const area = result ? areaCells(data, result.cell) : [];
+  // One circle for the area, centered on the pin: its fill is the area's tier (the group mean), not per-hex colors.
+  const radiusM = result ? areaRadiusM(data, result.cell) : null;
   const scheme = useScheme();
 
   return (
@@ -84,19 +84,22 @@ export function MapView({ data, lookup, layers, located, locating, onLocate, onP
       {layers.calls && <CallsLayer />}
       {layers.attractions && <AttractionsLayer data={data} />}
       {layers.boroughs && <BoroughLabels data={data} />}
-      {area.map((c) => (
-        <Polygon
-          key={c}
-          positions={cellToBoundary(c)}
-          pathOptions={{
-            color: "#1f2933",
-            weight: c === result!.cell ? 3 : 1.2,
-            fillColor: tierColor(result!.hex.area_tier, scheme),
-            fillOpacity: 0.25,
-          }}
-          interactive={false}
-        />
-      ))}
+      {result && radiusM && (
+        // Own pane above the overlay pane (400), so the hex layer's canvas, added later, can't cover it.
+        <Pane name="focus" style={{ zIndex: 450 }}>
+          <Circle
+            center={[result.lat, result.lng]}
+            radius={radiusM}
+            pathOptions={{
+              color: "#1f2933",
+              weight: 2.5,
+              fillColor: tierColor(result.hex.area_tier, scheme),
+              fillOpacity: 0.45,
+            }}
+            interactive={false}
+          />
+        </Pane>
+      )}
       {located && (
         <>
           <Circle

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { lookupPoint } from "./lookup";
+import { areaRadiusM, lookupPoint } from "./lookup";
 import { caveat } from "./format";
 import type { AppData, Hex, Meta } from "./types";
 
@@ -52,6 +52,15 @@ describe("lookupPoint matches the R hand check", () => {
     ["Boston", 42.3601, -71.0589],
   ])("%s is outside NYC", (_l, lat, lng) => {
     expect(lookupPoint(data, lat, lng).kind).toBe("outside");
+  });
+
+  it("areaRadiusM gives the circle the area of the whole k-ring group", () => {
+    const inland = "892a1077417ffff"; // Park Slope, all 7 cells indexed
+    const shore = rows.find((h) => h.area_cells < 7)!.h3; // waterfront: some neighbors not indexed
+    const r = areaRadiusM(data, inland);
+    expect(r).toBeGreaterThan(440);
+    expect(r).toBeLessThan(520);
+    expect(areaRadiusM(data, shore)).toBeCloseTo(r, -1); // same size, within ~5 m
   });
 
   it("caveat dates come from meta.json", () => {
