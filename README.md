@@ -4,6 +4,8 @@ Enter an address or drop a pin anywhere in New York City and see how much **repo
 violent-call activity** the surrounding blocks get, ranked against the rest of the city.
 Built for travelers sizing up a short-term rental before they book.
 
+**Live app:** https://kylermatheson.github.io/nyc-stay-check/
+
 > Results describe NYPD calls for service, not confirmed crimes and not personal risk.
 > Busy areas get more calls. Every result in the app says so.
 
@@ -41,6 +43,9 @@ npm run dev     # local dev server
 npm test        # lookup, geocoder throttle, method page checks
 npm run build   # static site in app/dist/
 ```
+
+Every push to `main` that touches `app/` runs the tests, builds the site and deploys it to
+GitHub Pages (`.github/workflows/deploy.yml`).
 
 **Pipeline** (R 4.6.1 via `rig`, packages via `renv`):
 
