@@ -1,4 +1,5 @@
-// Shapes of the files the R pipeline writes to public/data/.
+// Shapes of the files the R pipeline writes to public/data/ (one set per city).
+import type { City } from "./cities";
 
 export interface Hex {
   h3: string;
@@ -41,7 +42,7 @@ export interface Meta {
     citywide_total_calls: number;
     violent_calls_downloaded: number;
     violent_calls_missing_coords: number;
-    violent_calls_outside_nyc: number;
+    violent_calls_outside_nyc: number; // outside the city's land, whatever the city
     violent_calls_indexed: number;
     violent_calls_by_category: Record<string, number>;
     hexes_indexed: number;
@@ -68,6 +69,7 @@ export interface Places {
 export type CallPoint = [number, number, number];
 
 export interface AppData {
+  city: City;
   meta: Meta;
   hexes: Map<string, Hex>;
   boundary: GeoJSON.FeatureCollection;

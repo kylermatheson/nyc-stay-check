@@ -1,11 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, Pane, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { tierColor, useScheme } from "../lib/colors";
+import type { City } from "../lib/cities";
 import type { AppData, Lookup } from "../lib/types";
 import type { Compared, Letter } from "../lib/compare";
 import { areaRadiusM } from "../lib/lookup";
-import { AttractionsLayer, BoroughLabels, CallsLayer, HexLayer } from "./MapLayers";
+import { AttractionsLayer, CallsLayer, HexLayer } from "./MapLayers";
 import type { LayerState } from "./MapControls";
 import { ControlStack } from "./ControlStack";
 
@@ -36,6 +37,21 @@ export function letterIcon(letter: Letter): L.DivIcon {
 
 function ClickToPin({ onPick }: { onPick: (lat: number, lng: number) => void }) {
   useMapEvents({ click: (e) => onPick(e.latlng.lat, e.latlng.lng) });
+  return null;
+}
+
+// Spec P0-4: picking a city flies the map there. Skipped on first render, where
+// the map already opens on the city.
+function CityView({ city }: { city: City }) {
+  const map = useMap();
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    map.flyTo(city.view.center, city.view.zoom, { duration: 0.8 });
+  }, [city, map]);
   return null;
 }
 
@@ -74,18 +90,19 @@ interface Props {
   located: Located | null;
   compared: Compared[];
   locating: boolean;
+  onCity: (c: City) => void;
   onLocate: () => void;
   onPick: (lat: number, lng: number) => void;
 }
 
-export function MapView({ data, lookup, layers, located, compared, locating, onLocate, onPick }: Props) {
+export function MapView({ data, lookup, layers, located, compared, locating, onCity, onLocate, onPick }: Props) {
   const result = lookup?.kind === "result" ? lookup : null;
   // One circle for the area, centered on the pin: its fill is the area's tier (the group mean), not per-hex colors.
   const radiusM = result ? areaRadiusM(data, result.cell) : null;
   const scheme = useScheme();
 
   return (
-    <MapContainer center={[40.7, -73.95]} zoom={11} minZoom={9} maxZoom={19} className="map" zoomControl={false} preferCanvas>
+    <MapContainer center={data.city.view.center} zoom={data.city.view.zoom} minZoom={9} maxZoom={19} className="map" zoomControl={false} preferCanvas>
       {layers.streets && (
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -95,13 +112,13 @@ export function MapView({ data, lookup, layers, located, compared, locating, onL
       )}
       <TrackSize />
       <ClickToPin onPick={onPick} />
+      <CityView city={data.city} />
       <FlyTo lookup={lookup} />
       <FlyTo lookup={located} />
-      <ControlStack locating={locating} onLocate={onLocate} />
+      <ControlStack city={data.city} onCity={onCity} locating={locating} onLocate={onLocate} />
       {layers.hexes && <HexLayer data={data} />}
-      {layers.calls && <CallsLayer />}
+      {layers.calls && <CallsLayer city={data.city} />}
       {layers.attractions && <AttractionsLayer data={data} />}
-      {layers.boroughs && <BoroughLabels data={data} />}
       {result && radiusM && (
         // Own pane above the overlay pane (400), so the hex layer's canvas, added later, can't cover it.
         <Pane name="focus" style={{ zIndex: 450 }}>

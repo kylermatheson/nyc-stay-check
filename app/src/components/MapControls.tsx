@@ -4,7 +4,7 @@ import { pct } from "../lib/format";
 import type { Meta } from "../lib/types";
 
 
-export type LayerKey = "streets" | "hexes" | "calls" | "attractions" | "boroughs";
+export type LayerKey = "streets" | "hexes" | "calls" | "attractions";
 export type LayerState = Record<LayerKey, boolean>;
 
 export const LAYER_NAMES: Record<LayerKey, string> = {
@@ -12,11 +12,10 @@ export const LAYER_NAMES: Record<LayerKey, string> = {
   hexes: "Activity index (hexes)",
   calls: "Individual violent calls",
   attractions: "Major attractions",
-  boroughs: "Borough labels",
 };
 
 // On load only the street map is on; the other layers are opt-in from the Layers menu.
-export const DEFAULT_LAYERS: LayerState = { streets: true, hexes: false, calls: false, attractions: false, boroughs: false };
+export const DEFAULT_LAYERS: LayerState = { streets: true, hexes: false, calls: false, attractions: false };
 
 export function LayerToggles({ layers, onChange }: { layers: LayerState; onChange: (l: LayerState) => void }) {
   const [open, setOpen] = useState(false); // collapsed by default on every screen size

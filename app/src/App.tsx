@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { Fragment, useEffect, useReducer, useRef, useState } from "react";
 import { loadData } from "./lib/data";
 import { geocode } from "./lib/geocode";
 import { lookupPoint } from "./lib/lookup";
@@ -13,6 +13,23 @@ import { addState, byLetter, compareFlow, initialFlow, isComparing, nextLetter, 
 import { parseShare, SHARED_LABEL, type SharePoint } from "./lib/share";
 import { ShareButton } from "./components/ShareButton";
 import { DEFAULT_LAYERS, FullscreenButton, LayerToggles, Legend, type LayerState } from "./components/MapControls";
+import { CITIES, cityAt, cityById, DEFAULT_CITY, type City } from "./lib/cities";
+
+// The city to open on: a shared link's first point, else ?city=sf, else NYC.
+function startCity(): City {
+  const shared = parseShare(window.location.search)[0];
+  const fromShare = shared && cityAt(shared.lat, shared.lng);
+  return fromShare || (cityById(new URLSearchParams(window.location.search).get("city")) ?? DEFAULT_CITY);
+}
+
+// Keep ?city= in the address bar so a reload stays on the same city. NYC, the
+// default, leaves it out.
+function rememberCity(city: City) {
+  const url = new URL(window.location.href);
+  if (city.id === DEFAULT_CITY.id) url.searchParams.delete("city");
+  else url.searchParams.set("city", city.id);
+  window.history.replaceState(null, "", url);
+}
 
 const useHash = () => {
   const [hash, setHash] = useState(window.location.hash);
@@ -57,7 +74,7 @@ export default function App() {
   }, [hash, data]);
 
   useEffect(() => {
-    loadData().then(setData, (e: Error) => setLoadError(e.message));
+    loadData(startCity()).then(setData, (e: Error) => setLoadError(e.message));
   }, []);
 
   // Open a shared link: one point shows its result; 2 or 3 open the comparison.
@@ -66,7 +83,11 @@ export default function App() {
     if (!data) return;
     const points = parseShare(window.location.search);
     if (!points.length) return;
-    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    // Drop the points but keep ?city=, so a refresh stays on the shared city.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("at");
+    window.history.replaceState(null, "", url);
+    rememberCity(data.city);
     points.forEach((p, i) => {
       if (i > 0) dispatch({ type: "add" });
       dispatch({ type: "pick", lookup: lookupPoint(data, p.lat, p.lng, SHARED_LABEL) });
@@ -81,18 +102,55 @@ export default function App() {
       : [];
   const [shareAnnounce, setShareAnnounce] = useState("");
 
+  // Spec P0-4: switching cities loads only that city's data, flies the map
+  // there and clears the old result, pin and comparison. The current city's
+  // map stays up while the next one loads.
+  async function openCity(city: City): Promise<AppData | null> {
+    try {
+      const d = await loadData(city);
+      setData(d);
+      dispatch({ type: "city", name: city.name });
+      setLocated(null);
+      setLocateError(null);
+      setLoadError(null);
+      rememberCity(city);
+      return d;
+    } catch (e) {
+      setLoadError((e as Error).message);
+      return null;
+    }
+  }
+
+  async function onCity(city: City) {
+    setStatus({ kind: "idle" });
+    await openCity(city);
+  }
+
   async function onSearch(q: string) {
     if (!data) return;
     setStatus({ kind: "busy" });
     try {
-      const g = await geocode(q);
+      const g = await geocode(q, data.city);
       if (g.kind === "not-found") {
         dispatch({ type: "clear" });
         setStatus({ kind: "not-found", query: q });
         return;
       }
-      if (g.kind === "outside") pick({ kind: "outside", lat: g.hit.lat, lng: g.hit.lng, label: g.hit.label });
-      else pick(lookupPoint(data, g.hit.lat, g.hit.lng, g.hit.label));
+      if (g.kind === "outside") {
+        pick({ kind: "outside", lat: g.hit.lat, lng: g.hit.lng, label: g.hit.label });
+      } else if (g.city.id === data.city.id) {
+        pick(lookupPoint(data, g.hit.lat, g.hit.lng, g.hit.label));
+      } else if (compared.length > 0) {
+        // Compare spec P1-3: a comparison stays within one city.
+        dispatch({
+          type: "notice",
+          text: `That's in ${g.city.name}. A comparison stays within one city: reset it to switch cities.`,
+        });
+      } else {
+        // Search switches cities for you (spec P0-4).
+        const d = await openCity(g.city);
+        if (d) pick(lookupPoint(d, g.hit.lat, g.hit.lng, g.hit.label));
+      }
       setStatus({ kind: "idle" });
     } catch (e) {
       setStatus({ kind: "error", message: (e as Error).message });
@@ -132,7 +190,7 @@ export default function App() {
   }
 
   if (hash === "#method" && data) {
-    return <MethodPage meta={data.meta} />;
+    return <MethodPage meta={data.meta} city={data.city} />;
   }
 
   return (
@@ -145,6 +203,7 @@ export default function App() {
           located={located}
           compared={compared}
           locating={locating}
+          onCity={onCity}
           onLocate={onLocate}
           onPick={onPick}
         />
@@ -168,7 +227,7 @@ export default function App() {
             aria-controls="panel-body"
             onClick={() => setPanelOpen(!panelOpen)}
           >
-            NYC Stay Check <span aria-hidden="true">{panelOpen ? "▾" : "▸"}</span>
+            Stay Check <span aria-hidden="true">{panelOpen ? "▾" : "▸"}</span>
           </button>
         </h1>
         {(sharePoints.length > 0 || compared.length > 0) && (
@@ -183,12 +242,11 @@ export default function App() {
         )}
         </div>
         <div id="panel-body" hidden={!panelOpen}>
-        <p className="sub">How reported violent-call activity around a spot compares with the rest of NYC.</p>
         {loadError && <p className="error">Couldn't load the data: {loadError}</p>}
         {!data && !loadError && <p className="muted">Loading data…</p>}
         {data && (
           <>
-            <SearchBox busy={status.kind === "busy"} onSearch={onSearch} />
+            <SearchBox label={data.city.searchLabel} busy={status.kind === "busy"} onSearch={onSearch} />
             {located && (
               <div className="locate-row">
                 <span className="muted">
@@ -208,7 +266,7 @@ export default function App() {
             {status.kind === "not-found" && (
               <section className="card message" aria-live="polite">
                 <strong>We couldn't find "{status.query}".</strong>
-                <p>Try adding a ZIP code or borough (for example "Brooklyn, NY 11215"), or drop a pin on the map.</p>
+                <p>Try adding a ZIP code or neighborhood (for example {data.city.searchExample}), or drop a pin on the map.</p>
               </section>
             )}
             {status.kind === "error" && (
@@ -219,6 +277,7 @@ export default function App() {
             )}
             {comparing ? (
               <CompareView
+                city={data.city}
                 meta={data.meta}
                 places={data.places}
                 list={compared}
@@ -230,6 +289,11 @@ export default function App() {
               />
             ) : (
               <>
+                {flow.notice && (
+                  <p className="compare-notice" role="status">
+                    {flow.notice}
+                  </p>
+                )}
                 {flow.armed && compared.length === 1 && (
                   <p className="armed-hint" role="status">
                     Comparing from {compared[0].letter}. Click the map or search to add {nextLetter(compared)}.
@@ -237,6 +301,7 @@ export default function App() {
                 )}
                 {lookup && status.kind !== "not-found" && (
                   <ResultCard
+                    city={data.city}
                     meta={data.meta}
                     places={data.places}
                     lookup={lookup}
@@ -259,9 +324,14 @@ export default function App() {
                 OpenStreetMap
               </a>{" "}
               contributors. Calls from{" "}
-              <a href={data.meta.source.url} target="_blank" rel="noreferrer">
-                NYC Open Data
-              </a>
+              {CITIES.map((c, i) => (
+                <Fragment key={c.id}>
+                  {i > 0 && (i === CITIES.length - 1 ? " and " : ", ")}
+                  <a href={c.publisher.url} target="_blank" rel="noreferrer">
+                    {c.publisher.name}
+                  </a>
+                </Fragment>
+              ))}
               .
             </p>
           </>

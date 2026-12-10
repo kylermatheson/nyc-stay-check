@@ -1,8 +1,11 @@
 // P0-6: every number on this page is read from meta.json; none is typed by hand.
 import { formatDate, n, pct, tierLabel } from "../lib/format";
+import type { City } from "../lib/cities";
 import type { Meta } from "../lib/types";
 
-export function MethodPage({ meta }: { meta: Meta }) {
+// Describes the city currently open on the map; each city has its own source,
+// filter and counts.
+export function MethodPage({ meta, city }: { meta: Meta; city: City }) {
   const { counts, tiers, h3 } = meta;
   const b = tiers.breaks_pct;
   const neighbors = 3 * h3.k_ring * (h3.k_ring + 1); // hexes in the rings around one hex
@@ -16,9 +19,10 @@ export function MethodPage({ meta }: { meta: Meta }) {
       <p>
         <a href="#">← Back to the map</a>
       </p>
-      <h1>How NYC Stay Check Works</h1>
+      <h1>How Stay Check Works: {city.name}</h1>
       <p className="lede">
-        The app compares reported violent-call activity around a location with the rest of New York City. It describes
+        The app compares reported violent-call activity around a location with the rest of {city.name}. Each city is
+        ranked only against itself, so results from different cities can't be compared. It describes
         police calls, not confirmed crimes, and it is not a measure of personal risk.
       </p>
 
@@ -41,7 +45,7 @@ export function MethodPage({ meta }: { meta: Meta }) {
         <dd>{n(counts.violent_calls_downloaded)}</dd>
         <dt>Dropped: no coordinates</dt>
         <dd>{n(counts.violent_calls_missing_coords)}</dd>
-        <dt>Dropped: outside NYC land</dt>
+        <dt>Dropped: outside {city.short} land</dt>
         <dd>{n(counts.violent_calls_outside_nyc)}</dd>
         <dt>Violent calls in the index</dt>
         <dd>{n(counts.violent_calls_indexed)}</dd>
@@ -90,7 +94,7 @@ export function MethodPage({ meta }: { meta: Meta }) {
       <h2>Hexagons (H3)</h2>
       <p>
         Calls are counted in Uber H3 hexagons at resolution {h3.resolution}, each about {fmt(h3.mean_hex_area_km2)} km²,
-        a block or two across. The index holds every hexagon on NYC land crossed by an OpenStreetMap street (
+        a block or two across. The index holds every hexagon on {city.short} land crossed by an OpenStreetMap street (
         {n(counts.hexes_with_street)}), plus {n(counts.hexes_call_only)} land hexagons that had calls but no mapped
         street, for {n(counts.hexes_indexed)} in all. {n(counts.hexes_zero_calls)} of them had no violent calls and
         stay in the index with a count of zero. Hexagons with no street, such as open water and park interiors, are left
@@ -135,11 +139,11 @@ export function MethodPage({ meta }: { meta: Meta }) {
       </table>
       <p>
         For Lower and Typical areas, the headline gives the share of indexed hexagons with a strictly higher area value:
-        "fewer reported violent calls than X% of NYC areas."
+        "fewer reported violent calls than X% of {city.areas}."
       </p>
       <p>
         For Higher and Highest areas, it gives the share with a strictly lower area value: "more reported violent calls
-        than X% of NYC areas." Both shares are rounded down and computed separately, so areas that tie on the same value
+        than X% of {city.areas}." Both shares are rounded down and computed separately, so areas that tie on the same value
         count on neither side.
       </p>
       <p>

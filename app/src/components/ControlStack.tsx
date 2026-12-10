@@ -1,14 +1,18 @@
-// Zoom in / zoom out / locate me, one stack on the map's left edge.
+// City / zoom in / zoom out / locate me, one stack on the map's left edge.
 import { useEffect, useRef, useState } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
+import type { City } from "../lib/cities";
+import { CityButton } from "./CityButton";
 
 interface Props {
+  city: City;
+  onCity: (c: City) => void;
   locating: boolean;
   onLocate: () => void;
 }
 
-export function ControlStack({ locating, onLocate }: Props) {
+export function ControlStack({ city, onCity, locating, onLocate }: Props) {
   const map = useMap();
   const [zoom, setZoom] = useState(map.getZoom());
   const ref = useRef<HTMLDivElement>(null);
@@ -33,6 +37,7 @@ export function ControlStack({ locating, onLocate }: Props) {
 
   return (
     <div className="ctl-stack" ref={ref}>
+      <CityButton city={city} onCity={onCity} />
       <div className="ctl-group">
         <button type="button" className="ctl" aria-label="Zoom in" title="Zoom in" disabled={atMax} onClick={() => map.zoomIn(1)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

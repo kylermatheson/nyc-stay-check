@@ -6,9 +6,11 @@ import { tierColor, useScheme } from "../lib/colors";
 import { byLetter, MAX_COMPARE, nextLetter, type Compared, type Letter } from "../lib/compare";
 import { CompareGauge } from "./Gauge";
 import { AirbnbLink } from "./AirbnbLink";
+import type { City } from "../lib/cities";
 import type { Meta, Places } from "../lib/types";
 
 interface Props {
+  city: City;
   meta: Meta;
   places: Places;
   list: Compared[];
@@ -22,7 +24,7 @@ interface Props {
 
 export const placeLabel = (c: Compared) => c.lookup.label ?? "Dropped Pin";
 
-export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove, onShow }: Props) {
+export function CompareView({ city, meta, places, list, armed, notice, onAdd, onRemove, onShow }: Props) {
   const scheme = useScheme();
   const rows = byLetter(list);
   const radius = aboutMiles(places.attraction_radius_m);
@@ -43,7 +45,7 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
       </div>
 
       {rows.length >= 2 ? (
-        <CompareGauge meta={meta} list={rows} />
+        <CompareGauge meta={meta} list={rows} city={city} />
       ) : (
         <p className="hint">Add one more location to see them side by side on one gauge.</p>
       )}
@@ -62,7 +64,7 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
                     <span className="swatch" style={{ background: tierColor(hex.area_tier, scheme) }} />
                     {tierTitle(meta, hex.area_tier)}
                   </span>
-                  <span className="compare-headline">{headlineText(headline(hex))}</span>
+                  <span className="compare-headline">{headlineText(headline(hex), city)}</span>
                 </span>
               </button>
               <button type="button" className="remove-btn" onClick={() => onRemove(c.letter)}>
@@ -116,7 +118,7 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
             <th scope="row">Airbnb stays</th>
             {details.map((d) => (
               <td key={d.c.letter}>
-                <AirbnbLink cell={d.c.lookup.cell} kRing={meta.h3.k_ring} text={`Browse near ${d.c.letter}`} small />
+                <AirbnbLink cell={d.c.lookup.cell} kRing={meta.h3.k_ring} place={city.airbnbPlace} text={`Browse near ${d.c.letter}`} small />
               </td>
             ))}
           </tr>
@@ -136,12 +138,12 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
               <dt>Attractions within {radius}</dt>
               <dd>{d.attractions}</dd>
             </dl>
-            <AirbnbLink cell={d.c.lookup.cell} kRing={meta.h3.k_ring} text={`Browse Airbnb near ${d.c.letter}`} small />
+            <AirbnbLink cell={d.c.lookup.cell} kRing={meta.h3.k_ring} place={city.airbnbPlace} text={`Browse Airbnb near ${d.c.letter}`} small />
           </div>
         ))}
       </div>
 
-      <p className="caveat">{caveat(meta)}</p>
+      <p className="caveat">{caveat(meta, city)}</p>
     </section>
   );
 }

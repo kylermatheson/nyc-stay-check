@@ -7,6 +7,9 @@ import { describe, expect, it } from "vitest";
 import { areaRadiusM, lookupPoint } from "./lookup";
 import { caveat } from "./format";
 import type { AppData, Hex, Meta } from "./types";
+import { CITIES } from "./cities";
+
+const NYC = CITIES[0];
 
 const dir = resolve(__dirname, "../../public/data");
 const read = (f: string) => JSON.parse(readFileSync(resolve(dir, f), "utf8"));
@@ -64,7 +67,7 @@ describe("lookupPoint matches the R hand check", () => {
   });
 
   it("caveat dates come from meta.json", () => {
-    expect(caveat(meta)).toBe(
+    expect(caveat(meta, NYC)).toBe(
       "Based on NYPD calls for service, Jan 1, 2025 to Dec 31, 2025. Calls aren't confirmed crimes, and busy areas get more calls.",
     );
   });

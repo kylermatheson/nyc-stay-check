@@ -31,10 +31,10 @@ const fmt = (x: number) => x.toFixed(3);
 // Airbnb's map search, framed on the box. The format isn't documented by Airbnb;
 // it was checked by hand on 2026-12-09. Built in one place so dates, guests or
 // other sites (spec P2) are one change.
-export function airbnbSearchUrl(cell: string, kRing: number): string {
+export function airbnbSearchUrl(cell: string, kRing: number, place = "New-York--NY"): string {
   const b = areaBox(cell, kRing);
   return (
-    "https://www.airbnb.com/s/New-York--NY/homes" +
+    `https://www.airbnb.com/s/${place}/homes` +
     `?ne_lat=${fmt(b.north)}&ne_lng=${fmt(b.east)}&sw_lat=${fmt(b.south)}&sw_lng=${fmt(b.west)}` +
     "&search_by_map=true"
   );

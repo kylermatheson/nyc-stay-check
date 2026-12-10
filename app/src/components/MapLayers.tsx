@@ -5,6 +5,7 @@ import { useMap } from "react-leaflet";
 import L from "leaflet";
 import { cellToBoundary } from "h3-js";
 import { tierColor, useScheme } from "../lib/colors";
+import type { City } from "../lib/cities";
 import { loadCallPoints } from "../lib/data";
 import type { AppData } from "../lib/types";
 
@@ -46,7 +47,7 @@ export function HexLayer({ data }: { data: AppData }) {
 }
 
 // Calls grouped by reported coordinate, sized by count, as in the report.
-export function CallsLayer() {
+export function CallsLayer({ city }: { city: City }) {
   const map = useMap();
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +55,7 @@ export function CallsLayer() {
     if (!map.getPane("calls")) map.createPane("calls").style.zIndex = "390";
     const callRenderer = L.canvas({ padding: 0.5, pane: "calls" });
     const g = L.layerGroup().addTo(map);
-    loadCallPoints().then((pts) => {
+    loadCallPoints(city).then((pts) => {
       if (cancelled) return;
       for (const [lat, lng, n] of pts) {
         L.circleMarker([lat, lng], {
@@ -76,7 +77,7 @@ export function CallsLayer() {
       cancelled = true;
       g.remove();
     };
-  }, [map]);
+  }, [map, city]);
   return null;
 }
 
@@ -93,24 +94,8 @@ export function AttractionsLayer({ data }: { data: AppData }) {
         fillOpacity: 1,
         bubblingMouseEvents: false,
       })
-        .bindPopup(`<b>${a.name}</b><br>Borough: ${a.borough}`)
+        .bindPopup(`<b>${a.name}</b><br>${data.city.districtNoun}: ${a.borough}`)
         .addTo(g);
-    }
-    return g;
-  }, [data]);
-  return null;
-}
-
-export function BoroughLabels({ data }: { data: AppData }) {
-  useLayer(() => {
-    const g = L.layerGroup();
-    for (const b of data.places.borough_labels) {
-      L.marker([b.lat, b.lng], {
-        interactive: false,
-        keyboard: false,
-        zIndexOffset: 1000,
-        icon: L.divIcon({ className: "boro-label", html: `<span>${b.name}</span>`, iconSize: [0, 0] }),
-      }).addTo(g);
     }
     return g;
   }, [data]);

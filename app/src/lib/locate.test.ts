@@ -21,11 +21,11 @@ describe("locateOnce", () => {
     });
   });
 
-  it("outside NYC: no position is returned, so the map stays put", async () => {
+  it("outside the city on the map: no position is returned, so the map stays put", async () => {
     const r = await locateOnce(fix(40.744, -74.0324), boundary); // Hoboken
     expect(r).toEqual({ kind: "outside" });
     expect(`${LOCATE_MESSAGES.outside.title} ${LOCATE_MESSAGES.outside.body}`).toBe(
-      "You're outside NYC. This app covers NYC only.",
+      "You're outside the city on the map. This app covers New York City and San Francisco. Switch cities or search an address.",
     );
   });
 

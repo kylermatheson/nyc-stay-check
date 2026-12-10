@@ -1,4 +1,4 @@
-// Point-in-polygon against the NYC land boundary the pipeline exports.
+// Point-in-polygon against a city's land boundary the pipeline exports.
 // Handles Polygon, MultiPolygon and GeometryCollection, with holes.
 
 type Ring = number[][];
@@ -34,9 +34,6 @@ function inGeometry(lng: number, lat: number, g: GeoJSON.Geometry): boolean {
 export function inBoundary(lat: number, lng: number, fc: GeoJSON.FeatureCollection): boolean {
   return fc.features.some((f) => f.geometry && inGeometry(lng, lat, f.geometry));
 }
-
-// Box around the five boroughs, for bounding geocoder results.
-export const NYC_BOUNDS = { west: -74.2591, south: 40.4774, east: -73.7004, north: 40.9176 };
 
 // Great-circle distance in metres.
 export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number): number {

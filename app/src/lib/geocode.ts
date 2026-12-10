@@ -1,6 +1,6 @@
 // Nominatim geocoding, run on submit only (never as-you-type), at most one
 // request per second, per https://operations.osmfoundation.org/policies/nominatim/
-import { NYC_BOUNDS } from "./geo";
+import { CITIES, cityAt, type City } from "./cities";
 
 const ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const MIN_GAP_MS = 1100;
@@ -25,10 +25,10 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function search(q: string, bounded: boolean): Promise<GeocodeHit | null> {
+async function search(q: string, box: City["bounds"] | null): Promise<GeocodeHit | null> {
   const params = new URLSearchParams({ q, format: "jsonv2", limit: "1", countrycodes: "us" });
-  if (bounded) {
-    const b = NYC_BOUNDS;
+  if (box) {
+    const b = box;
     params.set("viewbox", `${b.west},${b.north},${b.east},${b.south}`);
     params.set("bounded", "1");
   }
@@ -40,15 +40,19 @@ async function search(q: string, bounded: boolean): Promise<GeocodeHit | null> {
 }
 
 export type GeocodeResult =
-  | { kind: "found"; hit: GeocodeHit } // inside the NYC box; the caller checks the land boundary
-  | { kind: "outside"; hit: GeocodeHit } // only matches outside NYC
+  | { kind: "found"; hit: GeocodeHit; city: City } // inside a covered city's box; the caller checks its land boundary
+  | { kind: "outside"; hit: GeocodeHit } // only matches outside every covered city
   | { kind: "not-found" };
 
-// Search inside the NYC box first. If nothing matches there, one unbounded
-// request tells "outside NYC" apart from "not found".
-export async function geocode(q: string): Promise<GeocodeResult> {
-  const inNyc = await search(q, true);
-  if (inNyc) return { kind: "found", hit: inNyc };
-  const anywhere = await search(q, false);
-  return anywhere ? { kind: "outside", hit: anywhere } : { kind: "not-found" };
+// Search inside the current city's box first. If nothing matches there, one
+// unbounded request finds the place anywhere: inside another covered city's box
+// the app switches to that city (spec P0-4), elsewhere it says "not covered".
+export async function geocode(q: string, current: City = CITIES[0]): Promise<GeocodeResult> {
+  const here = await search(q, current.bounds);
+  if (here) return { kind: "found", hit: here, city: current };
+  const anywhere = await search(q, null);
+  if (!anywhere) return { kind: "not-found" };
+  const other = cityAt(anywhere.lat, anywhere.lng);
+  return other ? { kind: "found", hit: anywhere, city: other }
+    : { kind: "outside", hit: anywhere };
 }

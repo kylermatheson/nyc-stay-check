@@ -17,8 +17,8 @@ analysis/*.pdf
 
 # Data: raw downloads and large caches stay out of git (see data/README.md)
 data/raw/
-data/processed/*.rds
-data/processed/*.geojson
+data/processed/**/*.rds
+data/processed/**/*.geojson
 
 # App
 node_modules/

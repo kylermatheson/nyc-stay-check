@@ -8,6 +8,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { MethodPage } from "./MethodPage";
 import type { Meta } from "../lib/types";
+import { CITIES } from "../lib/cities";
+
+const NYC = CITIES[0];
 
 const meta: Meta = JSON.parse(readFileSync(resolve(__dirname, "../../public/data/meta.json"), "utf8"));
 
@@ -24,7 +27,7 @@ function numbersIn(x: unknown, out: Set<string>) {
 }
 
 it("method page shows no hand-typed numbers", () => {
-  const html = renderToStaticMarkup(<MethodPage meta={meta} />);
+  const html = renderToStaticMarkup(<MethodPage city={NYC} meta={meta} />);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ");
   const allowed = new Set<string>();
   numbersIn(meta, allowed);

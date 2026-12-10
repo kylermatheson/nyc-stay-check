@@ -26,7 +26,7 @@ export function ShareButton({ points, onAnnounce }: { points: SharePoint[]; onAn
     const touch = window.matchMedia?.("(pointer: coarse)").matches;
     if (touch && navigator.share) {
       try {
-        await navigator.share({ title: "NYC Stay Check", text: `Compare ${what} on NYC Stay Check`, url: link });
+        await navigator.share({ title: "Stay Check", text: `Compare ${what} on Stay Check`, url: link });
         setOutcome("shared");
         return;
       } catch (e) {
