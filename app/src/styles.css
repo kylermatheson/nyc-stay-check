@@ -186,3 +186,12 @@ h1 { font-size: 18px; margin: 0 0 2px; }
   content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
   border: 6px solid transparent; border-top: 9px solid #1f2933; border-bottom: 0;
 }
+
+/* Share link (PRD P1): one button for a single result or a comparison. */
+.panel-head { flex-wrap: wrap; justify-content: flex-start; }
+.panel-head h1 { margin-right: auto; }
+.panel-actions { display: contents; }
+.share-btn { flex: none; min-height: 32px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 16px; background: #1f2933; color: #fff; cursor: pointer; }
+.share-btn:focus-visible { outline: 3px solid #4c9ffe; outline-offset: 2px; }
+.share-manual { order: 1; flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; margin: 6px 0 2px; font-size: 12px; color: #52606d; }
+.share-manual input { padding: 6px 8px; font: inherit; font-size: 13px; border: 1px solid #cbd2d9; border-radius: 6px; color: #1f2933; }
