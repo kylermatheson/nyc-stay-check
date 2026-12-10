@@ -9,6 +9,9 @@ import { gaugeLabel, headline, headlineText } from "../lib/format";
 import { airbnbSearchUrl } from "../lib/airbnb";
 import { TIER_SCALES, getScheme, setScheme, tierColor } from "../lib/colors";
 import type { Hex, Lookup, Meta, Places } from "../lib/types";
+import { CITIES } from "../lib/cities";
+
+const NYC = CITIES[0];
 
 const dataDir = resolve(__dirname, "../../public/data");
 const meta: Meta = JSON.parse(readFileSync(resolve(dataDir, "meta.json"), "utf8"));
@@ -21,7 +24,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 
 function card(hex: Hex) {
   const lookup: Lookup = { kind: "result", lat: 40.75, lng: -73.98, cell: hex.h3, hex, usedNearest: false };
-  return renderToStaticMarkup(<ResultCard meta={meta} places={places} lookup={lookup} />);
+  return renderToStaticMarkup(<ResultCard city={NYC} meta={meta} places={places} lookup={lookup} />);
 }
 
 describe("two-way headline (P0-1)", () => {
@@ -33,7 +36,7 @@ describe("two-way headline (P0-1)", () => {
 
   it.each([3, 4])("tier %i says more, with area_pct (unchanged)", (t) => {
     const hex = firstOfTier(t);
-    expect(headlineText(headline(hex))).toBe(`This area had more reported violent calls than ${hex.area_pct}% of NYC areas.`);
+    expect(headlineText(headline(hex), NYC)).toBe(`This area had more reported violent calls than ${hex.area_pct}% of NYC areas.`);
     expect(text(card(hex))).toContain(`This area had more reported violent calls than ${hex.area_pct}% of NYC areas.`);
   });
 
@@ -91,21 +94,21 @@ describe("gauge (P0-3)", () => {
 
   it("has role img and an aria-label with the tier and the headline", () => {
     const hex = firstOfTier(2);
-    expect(gaugeLabel(meta, hex)).toBe(`Typical reported activity. Fewer reported calls than ${hex.area_pct_higher}% of NYC areas.`);
-    const html = renderToStaticMarkup(<Gauge meta={meta} hex={hex} />);
+    expect(gaugeLabel(meta, hex, NYC)).toBe(`Typical reported activity. Fewer reported calls than ${hex.area_pct_higher}% of NYC areas.`);
+    const html = renderToStaticMarkup(<Gauge city={NYC} meta={meta} hex={hex} />);
     expect(html).toContain('role="img"');
-    expect(html).toContain(`aria-label="${gaugeLabel(meta, hex)}"`);
-    expect(gaugeLabel(meta, firstOfTier(4))).toMatch(/^Highest reported activity\. More reported calls than \d+% of NYC areas\.$/);
+    expect(html).toContain(`aria-label="${gaugeLabel(meta, hex, NYC)}"`);
+    expect(gaugeLabel(meta, firstOfTier(4), NYC)).toMatch(/^Highest reported activity\. More reported calls than \d+% of NYC areas\.$/);
   });
 
   it("puts the marker at area_pct, at the left edge for a 0-call area, and labels only its tier", () => {
-    const html = renderToStaticMarkup(<Gauge meta={meta} hex={zeroCall} />);
+    const html = renderToStaticMarkup(<Gauge city={NYC} meta={meta} hex={zeroCall} />);
     expect(html).toContain('class="gauge-marker" style="left:0%;transform:translateX(-0%)"');
     expect(text(html)).toContain("Fewer calls More calls");
     const tierText = html.match(/class="gauge-tier"[^>]*><span[^>]*>([^<]+)</)![1];
     expect(tierText).toBe("Lower");
     const hex = firstOfTier(3);
-    expect(renderToStaticMarkup(<Gauge meta={meta} hex={hex} />)).toContain(`left:${hex.area_pct}%`);
+    expect(renderToStaticMarkup(<Gauge city={NYC} meta={meta} hex={hex} />)).toContain(`left:${hex.area_pct}%`);
   });
 });
 
@@ -117,7 +120,7 @@ describe("tier colors (P0-4)", () => {
     expect([1, 2, 3, 4].map((t) => tierColor(t))).toEqual(["#1a9850", "#d9ef8b", "#fc8d59", "#d73027"]);
     setScheme("colorblind");
     expect([1, 2, 3, 4].map((t) => tierColor(t))).toEqual(["#0072b2", "#a6cee3", "#f5b971", "#d55e00"]);
-    expect(renderToStaticMarkup(<Gauge meta={meta} hex={zeroCall} />)).toContain(TIER_SCALES.colorblind[0]);
+    expect(renderToStaticMarkup(<Gauge city={NYC} meta={meta} hex={zeroCall} />)).toContain(TIER_SCALES.colorblind[0]);
   });
 });
 
@@ -136,12 +139,12 @@ describe("Airbnb link (Airbnb spec P0-1 to P0-3)", () => {
   it("uses the hex the result used, not the pin's own hex", () => {
     const hex = firstOfTier(3);
     const lookup: Lookup = { kind: "result", lat: 40.777, lng: -73.969, cell: hex.h3, hex, usedNearest: true };
-    const html = renderToStaticMarkup(<ResultCard meta={meta} places={places} lookup={lookup} />);
+    const html = renderToStaticMarkup(<ResultCard city={NYC} meta={meta} places={places} lookup={lookup} />);
     expect(link(html)).toContain(airbnbSearchUrl(hex.h3, meta.h3.k_ring).replace(/&/g, "&amp;"));
   });
 
   it.each(["outside", "no-street-nearby"] as const)("is absent for %s", (kind) => {
-    const html = renderToStaticMarkup(<ResultCard meta={meta} places={places} lookup={{ kind, lat: 0, lng: 0 }} />);
+    const html = renderToStaticMarkup(<ResultCard city={NYC} meta={meta} places={places} lookup={{ kind, lat: 0, lng: 0 }} />);
     expect(html).not.toContain("airbnb");
   });
 

@@ -51,9 +51,15 @@ if (!file.exists(cfg$paths$boundary)) {
   dir.create(dirname(cfg$paths$boundary), showWarnings = FALSE, recursive = TRUE)
   download.file(cfg$boundary$url, cfg$paths$boundary, quiet = TRUE)
 }
-# City limits in parts (NYC: the five boroughs).
+# City limits in parts (NYC: the five boroughs). A city without parts is
+# fetched from OSM as one area.
 parts <- st_read(cfg$paths$boundary, quiet = TRUE) |> st_make_valid()
 city_land <- st_union(parts)
+if (is.null(cfg$boundary$part_id)) {
+  parts <- st_sf(part = "all", name = cfg$name, geometry = city_land)
+  cfg$boundary$part_id <- "part"
+  cfg$boundary$part_name <- "name"
+}
 
 # ---- OSM streets, every part of the city (cached) --------------------------
 

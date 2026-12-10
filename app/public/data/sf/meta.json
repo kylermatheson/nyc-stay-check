@@ -1,0 +1,181 @@
+{
+  "generated_at": "2026-12-10T04:46:40Z",
+  "source": {
+    "name": "Law Enforcement Dispatched Calls for Service: Closed",
+    "publisher": "DataSF",
+    "dataset_id": "2zdj-bwza",
+    "url": "https://data.sf.gov/d/2zdj-bwza",
+    "downloaded_at": "2026-12-10 04:41:49 UTC"
+  },
+  "date_range": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+  },
+  "filter": {
+    "description": "Violent-call proxy: assault, robbery, firearm, knife and ShotSpotter call types, by the call type the dispatcher first recorded. Fights without a weapon and domestic, child-abuse and elder-abuse call types are left out. Sexual assault calls are left out because San Francisco does not publish their locations.",
+    "categories": ["assault", "firearm", "knife", "robbery", "shotspotter"],
+    "call_types": [
+      {
+        "typ_desc": "ASSAULT / BATTERY",
+        "category": "assault",
+        "calls": 8867
+      },
+      {
+        "typ_desc": "AGG ASSAULT / ADW",
+        "category": "assault",
+        "calls": 1179
+      },
+      {
+        "typ_desc": "FIGHT W/WEAPONS",
+        "category": "assault",
+        "calls": 315
+      },
+      {
+        "typ_desc": "ASSAULT",
+        "category": "assault",
+        "calls": 60
+      },
+      {
+        "typ_desc": "ASSAULT +SOB",
+        "category": "assault",
+        "calls": 18
+      },
+      {
+        "typ_desc": "ASSAULT UNKN",
+        "category": "assault",
+        "calls": 17
+      },
+      {
+        "typ_desc": "MINOR INJ ASSAULT",
+        "category": "assault",
+        "calls": 16
+      },
+      {
+        "typ_desc": "ASSAULT NT ALERT",
+        "category": "assault",
+        "calls": 10
+      },
+      {
+        "typ_desc": "ASSAULT W/BLEED",
+        "category": "assault",
+        "calls": 4
+      },
+      {
+        "typ_desc": "UNCONS-ASSAULT",
+        "category": "assault",
+        "calls": 1
+      },
+      {
+        "typ_desc": "PERSON W/GUN",
+        "category": "firearm",
+        "calls": 1884
+      },
+      {
+        "typ_desc": "SHOTS FIRED",
+        "category": "firearm",
+        "calls": 921
+      },
+      {
+        "typ_desc": "SHOOTING",
+        "category": "firearm",
+        "calls": 175
+      },
+      {
+        "typ_desc": "PERSON W/KNIFE",
+        "category": "knife",
+        "calls": 2365
+      },
+      {
+        "typ_desc": "STABBING",
+        "category": "knife",
+        "calls": 352
+      },
+      {
+        "typ_desc": "PERSON W/KNIFE CRIT",
+        "category": "knife",
+        "calls": 5
+      },
+      {
+        "typ_desc": "CENTRAL STAB",
+        "category": "knife",
+        "calls": 3
+      },
+      {
+        "typ_desc": "STAB NOT ALERT",
+        "category": "knife",
+        "calls": 2
+      },
+      {
+        "typ_desc": "PERIPH STAB OLD",
+        "category": "knife",
+        "calls": 1
+      },
+      {
+        "typ_desc": "STAB-MULTIP WNDS",
+        "category": "knife",
+        "calls": 1
+      },
+      {
+        "typ_desc": "STABBING UNCON",
+        "category": "knife",
+        "calls": 1
+      },
+      {
+        "typ_desc": "STRONGARM ROBBERY",
+        "category": "robbery",
+        "calls": 931
+      },
+      {
+        "typ_desc": "ROBBERY",
+        "category": "robbery",
+        "calls": 690
+      },
+      {
+        "typ_desc": "SHOT SPOTTER",
+        "category": "shotspotter",
+        "calls": 625
+      }
+    ]
+  },
+  "h3": {
+    "resolution": 9,
+    "k_ring": 1,
+    "mean_hex_area_km2": 0.109
+  },
+  "index": {
+    "street_types": ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "pedestrian", "trunk_link", "primary_link", "secondary_link", "tertiary_link"],
+    "street_sample_m": 25,
+    "call_locations": 3335,
+    "street_source": "OpenStreetMap contributors (Overpass API), bridges and tunnels excluded",
+    "boundary_source": "DataSF, Analysis Neighborhoods (j2bu-swwd), merged; water areas excluded"
+  },
+  "tiers": {
+    "method": "Each hex's area value is the mean violent calls per indexed hex across the hex and its ring of 6 neighbors. Its percentile is the share of all indexed hexes with a strictly lower area value. Tiers are percentile bands.",
+    "fields": {
+      "area_pct": "Share of indexed hexes, in whole percent rounded down, with a strictly lower area value. Used for Higher and Highest areas: more reported violent calls than this share.",
+      "area_pct_higher": "Share of indexed hexes, in whole percent rounded down, with a strictly higher area value. Used for Lower and Typical areas: fewer reported violent calls than this share."
+    },
+    "breaks_pct": [25, 75, 90],
+    "labels": ["Lower reported activity", "Typical reported activity", "Higher reported activity", "Highest reported activity"],
+    "area_rate_cutoffs": [2.429, 15.857, 36.5],
+    "hex_calls_cutoffs": [2, 14, 41]
+  },
+  "counts": {
+    "citywide_total_calls": 606762,
+    "violent_calls_downloaded": 19006,
+    "violent_calls_missing_coords": 563,
+    "violent_calls_outside_nyc": 0,
+    "violent_calls_indexed": 18443,
+    "violent_calls_by_category": {
+      "assault": 10487,
+      "firearm": 2980,
+      "knife": 2730,
+      "robbery": 1621,
+      "shotspotter": 625
+    },
+    "hexes_indexed": 1118,
+    "hexes_with_street": 1117,
+    "hexes_call_only": 1,
+    "hexes_zero_calls": 272
+  }
+}

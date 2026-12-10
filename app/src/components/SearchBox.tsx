@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 
 interface Props {
+  label: string;
   busy: boolean;
   onSearch: (query: string) => void;
 }
 
 // Geocodes on submit only: no search-as-you-type (Nominatim usage policy).
-export function SearchBox({ busy, onSearch }: Props) {
+export function SearchBox({ label, busy, onSearch }: Props) {
   const [query, setQuery] = useState("");
 
   function submit(e: FormEvent) {
@@ -18,12 +19,12 @@ export function SearchBox({ busy, onSearch }: Props) {
   return (
     <form className="search" onSubmit={submit} role="search">
       <label htmlFor="q" className="sr-only">
-        NYC address, cross street or place
+        {label}
       </label>
       <input
         id="q"
         type="search"
-        placeholder="NYC address, cross street or place"
+        placeholder={label}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         autoComplete="off"

@@ -107,8 +107,18 @@ date_where <- function(from, to) {
 }
 
 # A source field in a SELECT, renamed to the pipeline's standard name when the
-# city's source calls it something else.
+# city's source calls it something else. NULL when the city has no such field.
 select_as <- function(std) {
   src <- cfg$fields[[std]]
-  if (identical(src, std)) src else paste(src, "AS", std)
+  if (is.null(src) || identical(src, std)) src else paste(src, "AS", std)
+}
+
+# Split a WKT point column ("POINT (lng lat)") into latitude and longitude, for
+# sources that publish one geometry field instead of two coordinates.
+split_point <- function(df, col = "point") {
+  xy <- stringr::str_match(df[[col]], "POINT \\(([-0-9.]+) ([-0-9.]+)\\)")
+  df$longitude <- xy[, 2]
+  df$latitude <- xy[, 3]
+  df[[col]] <- NULL
+  df
 }

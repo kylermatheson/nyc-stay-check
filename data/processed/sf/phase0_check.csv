@@ -1,0 +1,15 @@
+label,cell,in_nyc,used_cell,note,calls,calls_check,area_calls,area_check,area_pct,pct_check,area_pct_higher,higher_check,area_tier,hex_tier,pass
+Union Square,89283082bdbffff,TRUE,89283082bdbffff,in index,135,135,1112,1112,98,98,1,1,4,4,TRUE
+"Fisherman's Wharf, Jefferson St",89283082b6fffff,TRUE,89283082b6fffff,in index,80,80,170,170,84,84,15,15,3,4,TRUE
+"Ferry Building, Embarcadero",89283082a67ffff,TRUE,89283082a67ffff,in index,21,21,169,169,87,87,12,12,3,3,TRUE
+16th St & Mission St,89283082883ffff,TRUE,89283082883ffff,in index,297,297,944,944,98,98,1,1,4,4,TRUE
+Castro St & Market St,89283082d57ffff,TRUE,89283082d57ffff,in index,102,102,214,214,88,88,11,11,3,4,TRUE
+Haight St & Ashbury St,89283082993ffff,TRUE,89283082993ffff,in index,36,36,140,140,80,80,19,19,3,3,TRUE
+"46th Ave & Noriega St, Outer Sunset",892830958b7ffff,TRUE,892830958b7ffff,in index,2,2,14,14,20,20,77,77,1,2,TRUE
+West Portal Ave & Ulloa St,89283095e8bffff,TRUE,89283095e8bffff,in index,10,10,31,31,39,39,59,59,2,2,TRUE
+"Mission St & Geneva Ave, city edge",89283095003ffff,TRUE,89283095003ffff,in index,56,56,147,147,81,81,18,18,3,4,TRUE
+"Golden Gate Park, Polo Field",89283095b9bffff,TRUE,89283095b9bffff,in index,0,0,14,14,20,20,77,77,1,1,TRUE
+"Strawberry Hill, Stow Lake",89283095aabffff,TRUE,89283095a07ffff,nearest street hex,0,0,26,26,39,39,60,60,2,1,TRUE
+SF Bay (open water),89283080577ffff,FALSE,NA,SF only message,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,TRUE
+"Westlake, Daly City",892830955b7ffff,FALSE,NA,SF only message,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,TRUE
+"Lake Merritt, Oakland",89283081637ffff,FALSE,NA,SF only message,NA,NA,NA,NA,NA,NA,NA,NA,NA,NA,TRUE

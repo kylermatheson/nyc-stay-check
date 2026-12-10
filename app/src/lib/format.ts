@@ -1,3 +1,4 @@
+import type { City } from "./cities";
 import type { Hex, Meta } from "./types";
 
 const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -7,8 +8,8 @@ export function formatDate(iso: string): string {
 }
 
 // P0-4: one caveat line on every card, dates read from meta.json.
-export function caveat(meta: Meta): string {
-  return `Based on NYPD calls for service, ${formatDate(meta.date_range.start)} to ${formatDate(
+export function caveat(meta: Meta, city: City): string {
+  return `Based on ${city.source}, ${formatDate(meta.date_range.start)} to ${formatDate(
     meta.date_range.end,
   )}. Calls aren't confirmed crimes, and busy areas get more calls.`;
 }
@@ -56,13 +57,13 @@ export function headline(hex: Pick<Hex, "area_tier" | "area_pct" | "area_pct_hig
     : { direction: "more", pct: hex.area_pct };
 }
 
-export function headlineText(h: Headline): string {
-  return `This area had ${h.direction} reported violent calls than ${h.pct}% of NYC areas.`;
+export function headlineText(h: Headline, city: City): string {
+  return `This area had ${h.direction} reported violent calls than ${h.pct}% of ${city.areas}.`;
 }
 
 // Screen-reader text for the gauge: the tier, then the headline.
-export function gaugeLabel(meta: Meta, hex: Hex): string {
+export function gaugeLabel(meta: Meta, hex: Hex, city: City): string {
   const h = headline(hex);
   const cap = h.direction === "fewer" ? "Fewer" : "More";
-  return `${tierLabel(meta, hex.area_tier)}. ${cap} reported calls than ${h.pct}% of NYC areas.`;
+  return `${tierLabel(meta, hex.area_tier)}. ${cap} reported calls than ${h.pct}% of ${city.areas}.`;
 }

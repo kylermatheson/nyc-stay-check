@@ -5,9 +5,11 @@ import { tierColor, useScheme } from "../lib/colors";
 import { Gauge } from "./Gauge";
 import { AirbnbLink } from "./AirbnbLink";
 import { MAX_COMPARE, type AddState } from "../lib/compare";
+import { coveredList, type City } from "../lib/cities";
 import type { Lookup, Meta, Places } from "../lib/types";
 
 interface Props {
+  city: City;
   meta: Meta;
   places: Places;
   lookup: Lookup;
@@ -29,7 +31,7 @@ export function AddToCompare({ state, onAdd }: { state: AddState; onAdd: () => v
   );
 }
 
-export function ResultCard({ meta, places, lookup, compare }: Props) {
+export function ResultCard({ city, meta, places, lookup, compare }: Props) {
   // Counts, attractions and the data caveat sit under "Data Details", collapsed by default
   // and collapsed again for each new result.
   const [details, setDetails] = useState(false);
@@ -39,8 +41,8 @@ export function ResultCard({ meta, places, lookup, compare }: Props) {
   if (lookup.kind === "outside") {
     return (
       <section className="card message" aria-live="polite">
-        <strong>This app covers NYC only.</strong>
-        <p>That location is outside New York City's five boroughs, so there is no result to show.</p>
+        <strong>Not covered.</strong>
+        <p>That location is outside the cities this app covers ({coveredList()}), so there is no result to show.</p>
       </section>
     );
   }
@@ -64,12 +66,12 @@ export function ResultCard({ meta, places, lookup, compare }: Props) {
         {tierTitle(meta, hex.area_tier)}
       </div>
       <p className="headline">
-        This area had {h.direction} reported violent calls than <b>{h.pct}%</b> of NYC areas.
+        This area had {h.direction} reported violent calls than <b>{h.pct}%</b> of {city.areas}.
       </p>
-      <Gauge meta={meta} hex={hex} />
+      <Gauge meta={meta} hex={hex} city={city} />
       {compare && <AddToCompare {...compare} />}
       <div className="airbnb">
-        <AirbnbLink cell={lookup.cell} kRing={meta.h3.k_ring} />
+        <AirbnbLink cell={lookup.cell} kRing={meta.h3.k_ring} place={city.airbnbPlace} />
       </div>
       {usedNearest && (
         <p className="note">There's no street at this exact spot, so this shows the nearest street block.</p>
@@ -89,15 +91,19 @@ export function ResultCard({ meta, places, lookup, compare }: Props) {
         <dd>
           {n(hex.area_calls)} <span className="muted">({hex.area_cells} blocks: this one and its neighbors)</span>
         </dd>
-        <dt>Calls in this block alone</dt>
-        <dd>
-          {n(hex.calls)}
-          {lowestHex ? (
-            <span className="muted">, lowest tier</span>
-          ) : (
-            <span className="muted">, {tierLabel(meta, hex.hex_tier).toLowerCase()}</span>
-          )}
-        </dd>
+        {city.blockDetail && (
+          <>
+            <dt>Calls in this block alone</dt>
+            <dd>
+              {n(hex.calls)}
+              {lowestHex ? (
+                <span className="muted">, lowest tier</span>
+              ) : (
+                <span className="muted">, {tierLabel(meta, hex.hex_tier).toLowerCase()}</span>
+              )}
+            </dd>
+          </>
+        )}
       </dl>
       <p className="nearby">
         <span className="muted">Major attractions within {aboutMiles(places.attraction_radius_m)}: </span>
@@ -106,7 +112,7 @@ export function ResultCard({ meta, places, lookup, compare }: Props) {
           return near.length ? near.map((a) => a.name).join(", ") : "none on our list";
         })()}
       </p>
-      <p className="caveat">{caveat(meta)}</p>
+      <p className="caveat">{caveat(meta, city)}</p>
       </div>
     </section>
   );

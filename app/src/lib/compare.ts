@@ -1,5 +1,6 @@
 // Compare locations spec, P0: up to 3 checked locations, lettered A, B, C,
 // held in memory for this visit only (never stored, never sent).
+import type { City } from "./cities";
 import { headline, tierLabel } from "./format";
 import type { Lookup, Meta } from "./types";
 
@@ -59,12 +60,12 @@ export function stackLevels(markers: { letter: Letter; pct: number }[]): Map<Let
 }
 
 // P0-4: one aria-label for the shared gauge, every location in letter order.
-export function compareGaugeLabel(meta: Meta, list: Compared[]): string {
+export function compareGaugeLabel(meta: Meta, list: Compared[], city: City): string {
   return byLetter(list)
     .map(({ letter, lookup: { hex } }) => {
       const h = headline(hex);
       const tier = tierLabel(meta, hex.area_tier).replace(" reported activity", "");
-      return `${letter}, ${tier}, ${h.direction} reported calls than ${h.pct}% of NYC areas.`;
+      return `${letter}, ${tier}, ${h.direction} reported calls than ${h.pct}% of ${city.areas}.`;
     })
     .join(" ");
 }
@@ -91,7 +92,9 @@ export type FlowEvent =
   | { type: "add" }
   | { type: "show"; letter: Letter }
   | { type: "remove"; letter: Letter }
-  | { type: "reset" };
+  | { type: "reset" }
+  | { type: "city"; name: string } // switched cities: start over in the new one (spec P0-4)
+  | { type: "notice"; text: string }; // a pick that can't be used, such as one in another city
 
 export const initialFlow: FlowState = { list: [], armed: false, lookup: null, notice: null, announce: "" };
 
@@ -147,6 +150,10 @@ export function compareFlow(s: FlowState, e: FlowEvent): FlowState {
       if (list.length === 1) return { ...s, list, armed: true, lookup: { ...list[0].lookup }, notice: null, announce };
       return { ...s, list, notice: null, announce };
     }
+    case "city":
+      return { ...initialFlow, announce: `Showing ${e.name}.` };
+    case "notice":
+      return { ...s, notice: e.text };
     case "reset": {
       const first = byLetter(s.list)[0];
       return {

@@ -24,6 +24,9 @@ import {
 import { headline, headlineText } from "../lib/format";
 import { airbnbSearchUrl } from "../lib/airbnb";
 import type { Hex, Meta, Places } from "../lib/types";
+import { CITIES } from "../lib/cities";
+
+const NYC = CITIES[0];
 
 const dataDir = resolve(__dirname, "../../public/data");
 const meta: Meta = JSON.parse(readFileSync(resolve(dataDir, "meta.json"), "utf8"));
@@ -45,7 +48,7 @@ function build(...hs: Hex[]): Compared[] {
 const noop = () => {};
 const view = (list: Compared[], armed = false, notice: string | null = null) =>
   renderToStaticMarkup(
-    <CompareView
+    <CompareView city={NYC}
       meta={meta}
       places={places}
       list={list}
@@ -76,7 +79,7 @@ describe("adding (P0-1)", () => {
     expect(addState(list, fourth)).toEqual({ kind: "full" });
     expect(addCompared(list, fourth)).toBeNull();
     const html = renderToStaticMarkup(
-      <ResultCard meta={meta} places={places} lookup={fourth} compare={{ state: addState(list, fourth), onAdd: noop }} />,
+      <ResultCard city={NYC} meta={meta} places={places} lookup={fourth} compare={{ state: addState(list, fourth), onAdd: noop }} />,
     );
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Comparison full \(3\)\. Remove one to add another\.<\/button>/);
   });
@@ -87,7 +90,7 @@ describe("adding (P0-1)", () => {
     expect(addState(list, again)).toEqual({ kind: "duplicate", letter: "B" });
     expect(addCompared(list, again)).toBeNull();
     const html = renderToStaticMarkup(
-      <ResultCard meta={meta} places={places} lookup={again} compare={{ state: addState(list, again), onAdd: noop }} />,
+      <ResultCard city={NYC} meta={meta} places={places} lookup={again} compare={{ state: addState(list, again), onAdd: noop }} />,
     );
     expect(html).toContain("Already in comparison as B");
   });
@@ -95,11 +98,11 @@ describe("adding (P0-1)", () => {
   it("shows an enabled Compare button on a result, and none on messages", () => {
     const r = result(firstOfTier(2));
     const html = renderToStaticMarkup(
-      <ResultCard meta={meta} places={places} lookup={r} compare={{ state: addState([], r), onAdd: noop }} />,
+      <ResultCard city={NYC} meta={meta} places={places} lookup={r} compare={{ state: addState([], r), onAdd: noop }} />,
     );
     expect(html).toMatch(/<button type="button" class="add-compare">Compare<\/button>/);
     for (const kind of ["outside", "no-street-nearby"] as const) {
-      const msg = renderToStaticMarkup(<ResultCard meta={meta} places={places} lookup={{ kind, lat: 0, lng: 0 }} />);
+      const msg = renderToStaticMarkup(<ResultCard city={NYC} meta={meta} places={places} lookup={{ kind, lat: 0, lng: 0 }} />);
       expect(msg).not.toContain("Compare");
     }
   });
@@ -118,7 +121,7 @@ describe("comparison view (P0-2)", () => {
 
   it("shows each location's two-way headline word for word, and the caveat once", () => {
     const html = text(view(list));
-    for (const c of list) expect(html).toContain(headlineText(headline(c.lookup.hex)));
+    for (const c of list) expect(html).toContain(headlineText(headline(c.lookup.hex), NYC));
     expect(html.match(/confirmed crimes/g)).toHaveLength(1);
   });
 
@@ -237,7 +240,7 @@ describe("shared gauge stacking (P0-2)", () => {
   it("renders both letters when two locations share one hex value", () => {
     const h = firstOfTier(2);
     const twin = hexes.find((x) => x.h3 !== h.h3 && x.area_pct === h.area_pct)!;
-    const html = renderToStaticMarkup(<CompareGauge meta={meta} list={build(h, twin)} />);
+    const html = renderToStaticMarkup(<CompareGauge city={NYC} meta={meta} list={build(h, twin)} />);
     expect(html).toContain('data-letter="A"');
     expect(html).toContain('data-letter="B"');
     expect(html).toMatch(/data-letter="B"[^>]*bottom:22px/);
@@ -247,7 +250,7 @@ describe("shared gauge stacking (P0-2)", () => {
 describe("accessible comparison (P0-4)", () => {
   it("labels the shared gauge with every location in letter order", () => {
     const a = firstOfTier(2), b = firstOfTier(3);
-    const label = compareGaugeLabel(meta, build(a, b));
+    const label = compareGaugeLabel(meta, build(a, b), NYC);
     expect(label).toBe(
       `A, Typical, fewer reported calls than ${a.area_pct_higher}% of NYC areas. ` +
         `B, Higher, more reported calls than ${b.area_pct}% of NYC areas.`,

@@ -7,9 +7,10 @@ source(here::here("pipeline", "config.R"))
 
 types <- read_csv(cfg$paths$filter, show_col_types = FALSE)$typ_desc
 type_in <- paste0(cfg$fields$typ_desc, " IN (", paste0("'", gsub("'", "''", types), "'", collapse = ", "), ")")
+location <- if (is.null(cfg$fields$point)) c(select_as("latitude"), select_as("longitude")) else
+  paste(cfg$fields$point, "AS point")
 cols <- paste(c(cfg$fields$id, select_as("incident_date"), select_as("incident_time"),
-                cfg$fields$extra, select_as("typ_desc"), select_as("latitude"),
-                select_as("longitude")), collapse = ", ")
+                cfg$fields$extra, select_as("typ_desc"), location), collapse = ", ")
 page_size <- 50000
 
 windows <- month_windows()
@@ -38,6 +39,7 @@ for (i in seq_len(nrow(windows))) {
 }
 
 calls <- bind_rows(chunks) |> distinct(.data[[cfg$fields$id]], .keep_all = TRUE)
+if (!is.null(cfg$fields$point)) calls <- split_point(calls)
 
 dir.create(dirname(cfg$paths$raw), showWarnings = FALSE, recursive = TRUE)
 dir.create(dirname(cfg$paths$total), showWarnings = FALSE, recursive = TRUE)

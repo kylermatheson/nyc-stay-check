@@ -14,7 +14,9 @@ sf_use_s2(FALSE)
 
 hexes <- fromJSON(file.path(cfg$paths$out_dir, "hexes.json"))
 boundary <- st_read(file.path(cfg$paths$out_dir, cfg$paths$boundary_out), quiet = TRUE)
+# Rows without coordinates (SF's sensitive calls) are dropped, as in 04_index.R.
 raw <- read_csv(cfg$paths$raw, show_col_types = FALSE) |>
+  filter(!is.na(latitude), !is.na(longitude), latitude != 0, longitude != 0) |>
   st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
 
 tests <- cfg$tests
