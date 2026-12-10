@@ -9,7 +9,9 @@ import { MapView, type Located } from "./components/MapView";
 import { LOCATE_MESSAGES, locateOnce, type LocateOutcome } from "./lib/locate";
 import { MethodPage } from "./components/MethodPage";
 import { CompareView } from "./components/CompareView";
-import { addState, compareFlow, initialFlow, isComparing, nextLetter, type Compared } from "./lib/compare";
+import { addState, byLetter, compareFlow, initialFlow, isComparing, nextLetter, type Compared } from "./lib/compare";
+import { parseShare, SHARED_LABEL, type SharePoint } from "./lib/share";
+import { ShareButton } from "./components/ShareButton";
 import { DEFAULT_LAYERS, FullscreenButton, LayerToggles, Legend, type LayerState } from "./components/MapControls";
 
 const useHash = () => {
@@ -57,6 +59,27 @@ export default function App() {
   useEffect(() => {
     loadData().then(setData, (e: Error) => setLoadError(e.message));
   }, []);
+
+  // Open a shared link: one point shows its result; 2 or 3 open the comparison.
+  // The query is then dropped from the address bar, so a refresh clears it as usual.
+  useEffect(() => {
+    if (!data) return;
+    const points = parseShare(window.location.search);
+    if (!points.length) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    points.forEach((p, i) => {
+      if (i > 0) dispatch({ type: "add" });
+      dispatch({ type: "pick", lookup: lookupPoint(data, p.lat, p.lng, SHARED_LABEL) });
+    });
+  }, [data]);
+
+  // What Share sends: the whole comparison in letter order, else the result on screen.
+  const sharePoints: SharePoint[] = comparing
+    ? byLetter(compared).map((c) => ({ lat: c.lookup.lat, lng: c.lookup.lng }))
+    : lookup?.kind === "result"
+      ? [{ lat: lookup.lat, lng: lookup.lng }]
+      : [];
+  const [shareAnnounce, setShareAnnounce] = useState("");
 
   async function onSearch(q: string) {
     if (!data) return;
@@ -135,6 +158,7 @@ export default function App() {
       )}
       <aside className={comparing ? "panel comparing" : "panel"} ref={panelRef}>
         <p className="sr-only" aria-live="polite">{flow.announce}</p>
+        <p className="sr-only" aria-live="polite">{shareAnnounce}</p>
         <div className="panel-head">
         <h1>
           <button
@@ -147,10 +171,15 @@ export default function App() {
             NYC Stay Check <span aria-hidden="true">{panelOpen ? "▾" : "▸"}</span>
           </button>
         </h1>
-        {compared.length > 0 && (
-          <button type="button" className="compare-reset" onClick={() => dispatch({ type: "reset" })}>
-            Reset
-          </button>
+        {(sharePoints.length > 0 || compared.length > 0) && (
+          <div className="panel-actions">
+            {sharePoints.length > 0 && <ShareButton points={sharePoints} onAnnounce={setShareAnnounce} />}
+            {compared.length > 0 && (
+              <button type="button" className="compare-reset" onClick={() => dispatch({ type: "reset" })}>
+                Reset
+              </button>
+            )}
+          </div>
         )}
         </div>
         <div id="panel-body" hidden={!panelOpen}>
