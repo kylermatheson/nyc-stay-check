@@ -1,6 +1,7 @@
 // Multi-city spec P0-3 to P0-6: city wording, "not covered", the NYC-only
 // block detail, search switching cities and starting over on a switch.
 import { readFileSync } from "node:fs";
+import { declutter } from "./declutter";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -111,5 +112,16 @@ describe("switching cities clears the old result and pin (P0-4)", () => {
     expect(s.list).toHaveLength(1);
     s = compareFlow(s, { type: "city", name: "San Francisco" });
     expect(s).toEqual({ ...initialFlow, announce: "Showing San Francisco." });
+  });
+});
+
+describe("attraction labels", () => {
+  const box = (left: number, top: number) => ({ left, top, right: left + 100, bottom: top + 20 });
+  it("hides a label that overlaps one listed earlier, and keeps the rest", () => {
+    expect(declutter([box(0, 0), box(50, 10), box(0, 30), box(200, 0)])).toEqual([true, false, true, true]);
+  });
+  it("lets a label overlap one that is itself hidden", () => {
+    // B overlaps A and is hidden; C overlaps only B, so it stays.
+    expect(declutter([box(0, 0), box(90, 0), box(180, 0)])).toEqual([true, false, true]);
   });
 });

@@ -7,6 +7,7 @@ import { cellToBoundary } from "h3-js";
 import { tierColor, useScheme } from "../lib/colors";
 import type { City } from "../lib/cities";
 import { loadCallPoints } from "../lib/data";
+import { declutter } from "../lib/declutter";
 import type { AppData } from "../lib/types";
 
 const renderer = L.canvas({ padding: 0.5 });
@@ -82,10 +83,12 @@ export function CallsLayer({ city }: { city: City }) {
 }
 
 export function AttractionsLayer({ data }: { data: AppData }) {
-  useLayer(() => {
+  const map = useMap();
+  useEffect(() => {
     const g = L.layerGroup();
+    const markers: L.CircleMarker[] = [];
     for (const a of data.places.attractions) {
-      L.circleMarker([a.lat, a.lng], {
+      const m = L.circleMarker([a.lat, a.lng], {
         renderer,
         radius: 6,
         color: "#b22222",
@@ -95,9 +98,31 @@ export function AttractionsLayer({ data }: { data: AppData }) {
         bubblingMouseEvents: false,
       })
         .bindPopup(`<b>${a.name}</b><br>${data.city.districtNoun}: ${a.borough}`)
+        // Always-on name label beside the dot; clicks still go to the dot's popup.
+        .bindTooltip(a.name, { permanent: true, direction: "right", offset: [8, 0], className: "attraction-label" })
         .addTo(g);
+      markers.push(m);
     }
-    return g;
-  }, [data]);
+    const tidy = () => {
+      const els = markers.map((m) => m.getTooltip()?.getElement());
+      els.forEach((el) => el && (el.style.visibility = ""));
+      const shown = declutter(els.map((el) => el?.getBoundingClientRect() ?? { left: 0, top: 0, right: 0, bottom: 0 }));
+      els.forEach((el, i) => el && (el.style.visibility = shown[i] ? "" : "hidden"));
+    };
+    // Measure once the map has settled (after a zoom or the fly to a new city).
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tidy);
+    };
+    g.addTo(map);
+    later();
+    map.on("zoomend moveend", later);
+    return () => {
+      cancelAnimationFrame(frame);
+      map.off("zoomend moveend", later);
+      g.remove();
+    };
+  }, [map, data]);
   return null;
 }
