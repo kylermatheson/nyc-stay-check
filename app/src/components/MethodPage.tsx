@@ -16,13 +16,13 @@ export function MethodPage({ meta }: { meta: Meta }) {
       <p>
         <a href="#">← Back to the map</a>
       </p>
-      <h1>How NYC Stay Check works</h1>
+      <h1>How NYC Stay Check Works</h1>
       <p className="lede">
         The app compares reported violent-call activity around a location with the rest of New York City. It describes
         police calls, not confirmed crimes, and it is not a measure of personal risk.
       </p>
 
-      <h2>Data source</h2>
+      <h2>Data Source</h2>
       <p>
         <a href={meta.source.url} target="_blank" rel="noreferrer">
           {meta.source.name}
@@ -47,7 +47,7 @@ export function MethodPage({ meta }: { meta: Meta }) {
         <dd>{n(counts.violent_calls_indexed)}</dd>
       </dl>
 
-      <h2>Violent-call filter</h2>
+      <h2>Violent-Call Filter</h2>
       <p>{meta.filter.description}</p>
       <table className="cats">
         <thead>
@@ -66,7 +66,7 @@ export function MethodPage({ meta }: { meta: Meta }) {
         </tbody>
       </table>
       <details>
-        <summary>All {n(meta.filter.call_types.length)} call types in the filter</summary>
+        <summary>All {n(meta.filter.call_types.length)} Call Types in the Filter</summary>
         <table className="types">
           <thead>
             <tr>
@@ -103,7 +103,7 @@ export function MethodPage({ meta }: { meta: Meta }) {
         street hexagon and says so.
       </p>
 
-      <h2>How tiers are set</h2>
+      <h2>How Tiers Are Set</h2>
       <p>
         The headline result covers an area: the hexagon plus its ring of {n(neighbors)} neighbors (H3 k-ring{" "}
         {h3.k_ring}), so it tolerates approximate listing pins. {tiers.method}
@@ -147,7 +147,13 @@ export function MethodPage({ meta }: { meta: Meta }) {
         {tiers.hex_calls_cutoffs.map((x) => n(x)).join(", ")} calls.
       </p>
 
-      <h2>Known limits</h2>
+      <h2>Airbnb Link</h2>
+      <p>
+        "Browse Airbnb" is a plain search link framed on the result area: the app sends Airbnb nothing
+        until you click it, and the listings Airbnb shows are its own, not picked or rated by this app.
+      </p>
+
+      <h2>Known Limits</h2>
       <ul>
         <li>Calls for service include unfounded, duplicate and mislocated reports. They are not confirmed crimes.</li>
         <li>

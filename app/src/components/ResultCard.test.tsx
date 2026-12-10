@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ResultCard } from "./ResultCard";
 import { Gauge, gaugeSegments } from "./Gauge";
 import { gaugeLabel, headline, headlineText } from "../lib/format";
+import { airbnbSearchUrl } from "../lib/airbnb";
 import { TIER_SCALES, getScheme, setScheme, tierColor } from "../lib/colors";
 import type { Hex, Lookup, Meta, Places } from "../lib/types";
 
@@ -117,5 +118,42 @@ describe("tier colors (P0-4)", () => {
     setScheme("colorblind");
     expect([1, 2, 3, 4].map((t) => tierColor(t))).toEqual(["#0072b2", "#a6cee3", "#f5b971", "#d55e00"]);
     expect(renderToStaticMarkup(<Gauge meta={meta} hex={zeroCall} />)).toContain(TIER_SCALES.colorblind[0]);
+  });
+});
+
+describe("Airbnb link (Airbnb spec P0-1 to P0-3)", () => {
+  const link = (html: string) => html.match(/<a class="airbnb-link"[^>]*>/)?.[0];
+
+  it("shows on a result, in a new tab with no referrer, framed on the result's hex", () => {
+    const hex = firstOfTier(2);
+    const a = link(card(hex))!;
+    expect(a).toContain('target="_blank"');
+    expect(a).toContain('rel="noopener noreferrer"');
+    expect(a).toContain(`href="${airbnbSearchUrl(hex.h3, meta.h3.k_ring).replace(/&/g, "&amp;")}"`);
+    expect(text(card(hex))).toContain("Browse Airbnb (opens in a new tab)");
+  });
+
+  it("uses the hex the result used, not the pin's own hex", () => {
+    const hex = firstOfTier(3);
+    const lookup: Lookup = { kind: "result", lat: 40.777, lng: -73.969, cell: hex.h3, hex, usedNearest: true };
+    const html = renderToStaticMarkup(<ResultCard meta={meta} places={places} lookup={lookup} />);
+    expect(link(html)).toContain(airbnbSearchUrl(hex.h3, meta.h3.k_ring).replace(/&/g, "&amp;"));
+  });
+
+  it.each(["outside", "no-street-nearby"] as const)("is absent for %s", (kind) => {
+    const html = renderToStaticMarkup(<ResultCard meta={meta} places={places} lookup={{ kind, lat: 0, lng: 0 }} />);
+    expect(html).not.toContain("airbnb");
+  });
+
+  it("looks the same in every tier and never ties itself to the tier", () => {
+    const strip = (html: string) => html.match(/<div class="airbnb">.*?<\/div>/)![0].replace(/href="[^"]*"/, "");
+    const blocks = [1, 2, 3, 4].map((t) => strip(card(firstOfTier(t))));
+    expect(new Set(blocks).size).toBe(1);
+    expect(blocks[0].toLowerCase()).not.toMatch(/recommend|\bsafe|\bbest\b|lower|higher|highest|lowest/);
+  });
+
+  it("loads nothing from Airbnb into the page", () => {
+    const html = card(firstOfTier(4));
+    expect(html).not.toMatch(/<(script|img|link|iframe)[^>]*airbnb/i);
   });
 });
