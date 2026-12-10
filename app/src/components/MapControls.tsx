@@ -3,7 +3,6 @@ import { setScheme, tierColor, useScheme } from "../lib/colors";
 import { pct } from "../lib/format";
 import type { Meta } from "../lib/types";
 
-const PHONE = "(max-width: 480px)";
 
 export type LayerKey = "streets" | "hexes" | "calls" | "attractions" | "boroughs";
 export type LayerState = Record<LayerKey, boolean>;
@@ -59,16 +58,8 @@ export function LayerToggles({ layers, onChange }: { layers: LayerState; onChang
 // Bands and values come from meta.json.
 export function Legend({ meta }: { meta: Meta }) {
   const scheme = useScheme();
-  // Open by default on wider screens, collapsed on phones; the header toggles it.
-  // Follows the width live too (rotating a phone, resizing, DevTools device mode),
-  // not just the width at page load.
-  const [open, setOpen] = useState(() => !window.matchMedia(PHONE).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(PHONE);
-    const f = (e: MediaQueryListEvent) => setOpen(!e.matches);
-    mq.addEventListener("change", f);
-    return () => mq.removeEventListener("change", f);
-  }, []);
+  // Collapsed by default on every screen size; the header toggles it.
+  const [open, setOpen] = useState(false);
   const b = meta.tiers.breaks_pct;
   const c = meta.tiers.area_rate_cutoffs;
   const fmt = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 1 });
@@ -103,6 +94,9 @@ export function Legend({ meta }: { meta: Meta }) {
               </li>
             ))}
           </ul>
+          <p className="method-link">
+            <a href="#method">How this works: data, method and limits</a>
+          </p>
         </div>
       )}
     </div>
@@ -123,7 +117,7 @@ export function FullscreenButton({ target }: { target: () => HTMLElement | null 
       className="map-control control-btn fullscreen"
       onClick={() => (on ? document.exitFullscreen() : target()?.requestFullscreen())}
     >
-      {on ? "Exit full screen" : "Full screen map"}
+      {on ? "Exit Full Screen" : "Full Screen"}
     </button>
   );
 }

@@ -22,6 +22,7 @@ import {
   type ResultLookup,
 } from "../lib/compare";
 import { headline, headlineText } from "../lib/format";
+import { airbnbSearchUrl } from "../lib/airbnb";
 import type { Hex, Meta, Places } from "../lib/types";
 
 const dataDir = resolve(__dirname, "../../public/data");
@@ -91,15 +92,15 @@ describe("adding (P0-1)", () => {
     expect(html).toContain("Already in comparison as B");
   });
 
-  it("shows an enabled Add to compare button on a result, and none on messages", () => {
+  it("shows an enabled Compare button on a result, and none on messages", () => {
     const r = result(firstOfTier(2));
     const html = renderToStaticMarkup(
       <ResultCard meta={meta} places={places} lookup={r} compare={{ state: addState([], r), onAdd: noop }} />,
     );
-    expect(html).toMatch(/<button type="button" class="add-compare">Add to compare<\/button>/);
+    expect(html).toMatch(/<button type="button" class="add-compare">Compare<\/button>/);
     for (const kind of ["outside", "no-street-nearby"] as const) {
       const msg = renderToStaticMarkup(<ResultCard meta={meta} places={places} lookup={{ kind, lat: 0, lng: 0 }} />);
-      expect(msg).not.toContain("Add to compare");
+      expect(msg).not.toContain("Compare");
     }
   });
 });
@@ -144,7 +145,7 @@ describe("compare flow: add, then click", () => {
   const run = (events: FlowEvent[], from: FlowState = initialFlow) => events.reduce(compareFlow, from);
   const pick = (h: Hex): FlowEvent => ({ type: "pick", lookup: result(h) });
 
-  it("Add to compare holds A and arms; the next pick is added and opens the view", () => {
+  it("Compare holds A and arms; the next pick is added and opens the view", () => {
     const armed = run([pick(h1), { type: "add" }]);
     expect(armed.list.map((c) => c.letter)).toEqual(["A"]);
     expect(armed.armed).toBe(true);
@@ -156,12 +157,12 @@ describe("compare flow: add, then click", () => {
     expect(s.announce).toBe("Added as B. 2 in comparison.");
   });
 
-  it("ignores a pick in the view unless Add to compare armed it, then adds C", () => {
+  it("ignores a pick in the view unless Compare armed it, then adds C", () => {
     const two = run([pick(h1), { type: "add" }, pick(h2)]);
     const ignored = run([pick(h3)], two);
     expect(ignored.list).toHaveLength(2);
     expect(ignored.lookup).toBe(two.lookup);
-    expect(ignored.notice).toMatch(/Add to compare/);
+    expect(ignored.notice).toMatch(/Compare/);
     const three = run([{ type: "add" }, pick(h3)], ignored);
     expect(three.list.map((c) => c.letter)).toEqual(["A", "B", "C"]);
     expect(three.notice).toBeNull();
@@ -204,15 +205,15 @@ describe("compare flow: add, then click", () => {
     expect(isComparing(s)).toBe(true);
   });
 
-  it("the view has an Add to compare button, then the armed hint, and neither when full", () => {
+  it("the view has an Compare button, then the armed hint, and neither when full", () => {
     const two = build(h1, h2);
-    expect(view(two)).toMatch(/<button type="button" class="add-compare">Add to compare<\/button>/);
+    expect(view(two)).toMatch(/<button type="button" class="add-compare">Compare<\/button>/);
     expect(text(view(two, true))).toContain("Click the map or search to add C.");
     expect(view(two)).not.toContain("Back to result");
     const full = view(build(h1, h2, h3));
     expect(full).not.toContain("add-compare");
-    expect(text(view(two, false, "Press Add to compare to add another location."))).toContain(
-      "Press Add to compare to add another location.",
+    expect(text(view(two, false, "Press Compare to add another location."))).toContain(
+      "Press Compare to add another location.",
     );
   });
 });
@@ -255,8 +256,8 @@ describe("accessible comparison (P0-4)", () => {
 
   it("puts letters and tier names in text, not only in color or position", () => {
     const html = text(view(build(firstOfTier(1), firstOfTier(4))));
-    expect(html).toContain("Lower reported activity");
-    expect(html).toContain("Highest reported activity");
+    expect(html).toContain("Lower Reported Activity");
+    expect(html).toContain("Highest Reported Activity");
     expect(html).toContain("A:");
     expect(html).toContain("B:");
   });
@@ -268,5 +269,26 @@ describe("memory only (P0-5)", () => {
       const src = readFileSync(resolve(__dirname, f), "utf8");
       expect(src).not.toMatch(/localStorage|sessionStorage|document\.cookie|location\.(hash|search|href)|history\./);
     }
+  });
+});
+
+describe("Airbnb links in compare (Airbnb spec P1)", () => {
+  const hrefs = (html: string) =>
+    [...html.matchAll(/<a class="airbnb-link[^"]*" href="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+
+  it("gives each location its own link, framed on its own area, in the table and the stacked view", () => {
+    const hs = [firstOfTier(1), firstOfTier(3), firstOfTier(4)];
+    const html = view(build(...hs));
+    const want = hs.map((h) => airbnbSearchUrl(h.h3, meta.h3.k_ring));
+    expect(hrefs(html)).toEqual([...want, ...want]);
+    expect(text(html)).toContain("Browse near A");
+    expect(text(html)).toContain("Browse near C");
+  });
+
+  it("styles every link the same whatever the tier, and none sits inside a button", () => {
+    const html = view(build(firstOfTier(1), firstOfTier(4)));
+    const classes = [...html.matchAll(/<a class="(airbnb-link[^"]*)"/g)].map((m) => m[1]);
+    expect(new Set(classes).size).toBe(1);
+    expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>).)*airbnb/);
   });
 });

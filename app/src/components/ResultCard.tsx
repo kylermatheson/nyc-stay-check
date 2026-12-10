@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { aboutMiles, caveat, headline, n, tierLabel } from "../lib/format";
+import { aboutMiles, caveat, headline, n, tierLabel, tierTitle } from "../lib/format";
 import { nearbyAttractions } from "../lib/places";
 import { tierColor, useScheme } from "../lib/colors";
 import { Gauge } from "./Gauge";
+import { AirbnbLink } from "./AirbnbLink";
 import { MAX_COMPARE, type AddState } from "../lib/compare";
 import type { Lookup, Meta, Places } from "../lib/types";
 
@@ -20,7 +21,7 @@ export function AddToCompare({ state, onAdd }: { state: AddState; onAdd: () => v
       ? `Comparison full (${MAX_COMPARE}). Remove one to add another.`
       : state.kind === "duplicate"
         ? `Already in comparison as ${state.letter}`
-        : "Add to compare";
+        : "Compare";
   return (
     <button type="button" className="add-compare" disabled={state.kind !== "can-add"} onClick={onAdd}>
       {text}
@@ -29,7 +30,7 @@ export function AddToCompare({ state, onAdd }: { state: AddState; onAdd: () => v
 }
 
 export function ResultCard({ meta, places, lookup, compare }: Props) {
-  // Counts, attractions and the data caveat sit under "Data details", collapsed by default
+  // Counts, attractions and the data caveat sit under "Data Details", collapsed by default
   // and collapsed again for each new result.
   const [details, setDetails] = useState(false);
   const scheme = useScheme();
@@ -60,13 +61,16 @@ export function ResultCard({ meta, places, lookup, compare }: Props) {
       {lookup.label && <p className="place">{lookup.label}</p>}
       <div className="tier">
         <span className="swatch" style={{ background: tierColor(hex.area_tier, scheme) }} />
-        {tierLabel(meta, hex.area_tier)}
+        {tierTitle(meta, hex.area_tier)}
       </div>
       <p className="headline">
         This area had {h.direction} reported violent calls than <b>{h.pct}%</b> of NYC areas.
       </p>
       <Gauge meta={meta} hex={hex} />
       {compare && <AddToCompare {...compare} />}
+      <div className="airbnb">
+        <AirbnbLink cell={lookup.cell} kRing={meta.h3.k_ring} />
+      </div>
       {usedNearest && (
         <p className="note">There's no street at this exact spot, so this shows the nearest street block.</p>
       )}
@@ -77,7 +81,7 @@ export function ResultCard({ meta, places, lookup, compare }: Props) {
         aria-controls="data-details"
         onClick={() => setDetails(!details)}
       >
-        Data details <span aria-hidden="true">{details ? "▾" : "▸"}</span>
+        Data Details <span aria-hidden="true">{details ? "▾" : "▸"}</span>
       </button>
       <div id="data-details" hidden={!details}>
       <dl className="stats">

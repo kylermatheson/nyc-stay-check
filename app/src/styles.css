@@ -55,7 +55,14 @@ h1 { font-size: 18px; margin: 0 0 2px; }
 .details-toggle:focus-visible { outline: 3px solid #4c9ffe; outline-offset: 2px; border-radius: 4px; }
 #data-details { margin-top: 4px; }
 .nearby { margin: 8px 0 0; font-size: 13px; }
-.method-link { margin: 12px 0 0; font-size: 13px; }
+/* Airbnb link: styled like the Compare button, the same in every tier. */
+.airbnb { margin: 0 0 8px; }
+.airbnb-link { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 40px; padding: 6px 12px; font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; border: 1px solid #1f2933; border-radius: 6px; background: #fff; color: #1f2933; }
+.airbnb-link:hover { background: #f5f7fa; }
+.airbnb-link:focus-visible { outline: 3px solid #4c9ffe; outline-offset: 2px; }
+.airbnb-link-small { min-height: 32px; padding: 4px 6px; font-size: 13px; }
+.compare-block .airbnb-link { margin-top: 6px; }
+.method-link { margin: 8px 0 0; font-size: 12px; }
 .method-link a { color: #1f2933; font-weight: 600; }
 
 /* Map controls (P0-5) */

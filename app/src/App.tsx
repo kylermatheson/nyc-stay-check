@@ -105,7 +105,7 @@ export default function App() {
   function onPick(lat: number, lng: number) {
     if (!data) return;
     setStatus({ kind: "idle" });
-    pick(lookupPoint(data, lat, lng, "Dropped pin"));
+    pick(lookupPoint(data, lat, lng, "Dropped Pin"));
   }
 
   if (hash === "#method" && data) {
@@ -160,7 +160,6 @@ export default function App() {
         {data && (
           <>
             <SearchBox busy={status.kind === "busy"} onSearch={onSearch} />
-            <p className="hint">Or click the map to drop a pin.</p>
             {located && (
               <div className="locate-row">
                 <span className="muted">
@@ -221,9 +220,6 @@ export default function App() {
                 )}
               </>
             )}
-            <p className="method-link">
-              <a href="#method">How this works: data, method and limits</a>
-            </p>
             <p className="attribution">
               Search by{" "}
               <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noreferrer">

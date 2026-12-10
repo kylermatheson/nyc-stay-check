@@ -13,7 +13,7 @@ export interface Compared {
   lookup: ResultLookup;
 }
 
-// P0-1: what the "Add to compare" button can do for this result.
+// P0-1: what the "Compare" button can do for this result.
 export type AddState = { kind: "can-add" } | { kind: "full" } | { kind: "duplicate"; letter: Letter };
 
 export function addState(list: Compared[], lookup: ResultLookup): AddState {
@@ -71,10 +71,10 @@ export function compareGaugeLabel(meta: Meta, list: Compared[]): string {
 
 export const countText = (n: number) => `${n} in comparison.`;
 
-// The compare flow: "Add to compare" holds the current result as A and arms
+// The compare flow: "Compare" holds the current result as A and arms
 // the next pick (map click, search or "Check this spot") to be added
 // automatically. With 2 or more held the comparison view is open; a pick there
-// is ignored unless "Add to compare" armed it. Reset goes back to A's result.
+// is ignored unless "Compare" armed it. Reset goes back to A's result.
 export interface FlowState {
   list: Compared[];
   armed: boolean;
@@ -102,7 +102,7 @@ export function compareFlow(s: FlowState, e: FlowEvent): FlowState {
     case "pick": {
       if (s.list.length === 0) return { ...s, lookup: e.lookup, notice: null };
       if (!s.armed) {
-        return { ...s, notice: "Press Add to compare to add another location." };
+        return { ...s, notice: "Press Compare to add another location." };
       }
       if (e.lookup.kind !== "result") {
         return isComparing(s)

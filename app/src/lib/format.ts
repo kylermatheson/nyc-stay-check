@@ -17,6 +17,24 @@ export function tierLabel(meta: Meta, tier: number): string {
   return meta.tiers.labels[tier - 1] ?? `Tier ${tier}`;
 }
 
+// Title case for headings and titles: every word capitalized except short
+// articles, conjunctions and prepositions that aren't first ("Data Details",
+// "Calls in the Filter"). Hyphenated words are capitalized on both sides.
+const MINOR = new Set(["a", "an", "the", "and", "or", "but", "nor", "of", "in", "on", "at", "to", "by", "for", "per", "vs"]);
+export function titleCase(s: string): string {
+  return s
+    .split(" ")
+    .map((w, i) =>
+      i > 0 && MINOR.has(w.toLowerCase())
+        ? w.toLowerCase()
+        : w.split("-").map((p) => (p ? p[0].toUpperCase() + p.slice(1) : p)).join("-"),
+    )
+    .join(" ");
+}
+
+// A tier's label as a title ("Higher Reported Activity").
+export const tierTitle = (meta: Meta, tier: number) => titleCase(tierLabel(meta, tier));
+
 export const n = (x: number) => x.toLocaleString("en-US");
 
 // "about 1 mile" from a radius in metres.

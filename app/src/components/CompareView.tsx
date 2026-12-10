@@ -1,10 +1,11 @@
 // Compare locations spec, P0-2: one shared gauge, one row per location in
 // letter order, a details table and the caveat once. Never picks a winner.
-import { caveat, headlineText, headline, n, aboutMiles, tierLabel } from "../lib/format";
+import { caveat, headlineText, headline, n, aboutMiles, tierTitle } from "../lib/format";
 import { nearbyAttractions } from "../lib/places";
 import { tierColor, useScheme } from "../lib/colors";
 import { byLetter, MAX_COMPARE, nextLetter, type Compared, type Letter } from "../lib/compare";
 import { CompareGauge } from "./Gauge";
+import { AirbnbLink } from "./AirbnbLink";
 import type { Meta, Places } from "../lib/types";
 
 interface Props {
@@ -19,7 +20,7 @@ interface Props {
   onShow: (c: Compared) => void;
 }
 
-export const placeLabel = (c: Compared) => c.lookup.label ?? "Dropped pin";
+export const placeLabel = (c: Compared) => c.lookup.label ?? "Dropped Pin";
 
 export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove, onShow }: Props) {
   const scheme = useScheme();
@@ -38,7 +39,7 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
   return (
     <section className="card compare" aria-labelledby="compare-title">
       <div className="compare-head">
-        <h2 id="compare-title">Comparing {rows.length} {rows.length === 1 ? "location" : "locations"}</h2>
+        <h2 id="compare-title">Comparing {rows.length} {rows.length === 1 ? "Location" : "Locations"}</h2>
       </div>
 
       {rows.length >= 2 ? (
@@ -59,7 +60,7 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
                   <span className="place">{placeLabel(c)}</span>
                   <span className="compare-tier">
                     <span className="swatch" style={{ background: tierColor(hex.area_tier, scheme) }} />
-                    {tierLabel(meta, hex.area_tier)}
+                    {tierTitle(meta, hex.area_tier)}
                   </span>
                   <span className="compare-headline">{headlineText(headline(hex))}</span>
                 </span>
@@ -77,7 +78,7 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
           <p className="armed-hint" role="status">Click the map or search to add {nextLetter(rows)}.</p>
         ) : (
           <button type="button" className="add-compare" onClick={onAdd}>
-            Add to compare
+            Compare
           </button>
         ))}
       {notice && (
@@ -109,6 +110,16 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
             <th scope="row">Major attractions within {radius}</th>
             {details.map((d) => <td key={d.c.letter}>{d.attractions}</td>)}
           </tr>
+          {/* Airbnb spec P1: one link per location, each framed on its own area. No combined
+              link, and none highlighted, matching the no-ranking rule. */}
+          <tr>
+            <th scope="row">Airbnb stays</th>
+            {details.map((d) => (
+              <td key={d.c.letter}>
+                <AirbnbLink cell={d.c.lookup.cell} kRing={meta.h3.k_ring} text={`Browse near ${d.c.letter}`} small />
+              </td>
+            ))}
+          </tr>
         </tbody>
       </table>
       <div className="compare-stack">
@@ -125,6 +136,7 @@ export function CompareView({ meta, places, list, armed, notice, onAdd, onRemove
               <dt>Attractions within {radius}</dt>
               <dd>{d.attractions}</dd>
             </dl>
+            <AirbnbLink cell={d.c.lookup.cell} kRing={meta.h3.k_ring} text={`Browse Airbnb near ${d.c.letter}`} small />
           </div>
         ))}
       </div>
