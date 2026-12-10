@@ -3,15 +3,32 @@ import { aboutMiles, caveat, headline, n, tierLabel } from "../lib/format";
 import { nearbyAttractions } from "../lib/places";
 import { tierColor, useScheme } from "../lib/colors";
 import { Gauge } from "./Gauge";
+import { MAX_COMPARE, type AddState } from "../lib/compare";
 import type { Lookup, Meta, Places } from "../lib/types";
 
 interface Props {
   meta: Meta;
   places: Places;
   lookup: Lookup;
+  // Compare spec P0-1: only real results get the button.
+  compare?: { state: AddState; onAdd: () => void };
 }
 
-export function ResultCard({ meta, places, lookup }: Props) {
+export function AddToCompare({ state, onAdd }: { state: AddState; onAdd: () => void }) {
+  const text =
+    state.kind === "full"
+      ? `Comparison full (${MAX_COMPARE}). Remove one to add another.`
+      : state.kind === "duplicate"
+        ? `Already in comparison as ${state.letter}`
+        : "Add to compare";
+  return (
+    <button type="button" className="add-compare" disabled={state.kind !== "can-add"} onClick={onAdd}>
+      {text}
+    </button>
+  );
+}
+
+export function ResultCard({ meta, places, lookup, compare }: Props) {
   // Counts, attractions and the data caveat sit under "Data details", collapsed by default
   // and collapsed again for each new result.
   const [details, setDetails] = useState(false);
@@ -49,6 +66,7 @@ export function ResultCard({ meta, places, lookup }: Props) {
         This area had {h.direction} reported violent calls than <b>{h.pct}%</b> of NYC areas.
       </p>
       <Gauge meta={meta} hex={hex} />
+      {compare && <AddToCompare {...compare} />}
       {usedNearest && (
         <p className="note">There's no street at this exact spot, so this shows the nearest street block.</p>
       )}
