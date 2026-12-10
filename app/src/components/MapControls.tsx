@@ -2,6 +2,25 @@ import { useEffect, useState } from "react";
 import { setScheme, tierColor, useScheme } from "../lib/colors";
 import { pct } from "../lib/format";
 import type { Meta } from "../lib/types";
+import { PHONE_QUERY } from "../lib/sheetDrag";
+
+// On phones Legend and Layers share the top of the map, so opening one closes the other.
+const MENU_EVENT = "map-menu-open";
+function useMenu(id: string) {
+  const [open, setOpen] = useState(false); // collapsed by default on every screen size
+  useEffect(() => {
+    const f = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== id) setOpen(false);
+    };
+    window.addEventListener(MENU_EVENT, f);
+    return () => window.removeEventListener(MENU_EVENT, f);
+  }, [id]);
+  const toggle = () => {
+    if (!open && window.matchMedia?.(PHONE_QUERY).matches) window.dispatchEvent(new CustomEvent(MENU_EVENT, { detail: id }));
+    setOpen(!open);
+  };
+  return [open, toggle] as const;
+}
 
 
 export type LayerKey = "streets" | "hexes" | "calls" | "attractions";
@@ -18,12 +37,12 @@ export const LAYER_NAMES: Record<LayerKey, string> = {
 export const DEFAULT_LAYERS: LayerState = { streets: true, hexes: false, calls: false, attractions: false };
 
 export function LayerToggles({ layers, onChange }: { layers: LayerState; onChange: (l: LayerState) => void }) {
-  const [open, setOpen] = useState(false); // collapsed by default on every screen size
+  const [open, toggle] = useMenu("layers");
   const scheme = useScheme();
   const colorblind = scheme === "colorblind";
   return (
     <div className="map-control layers">
-      <button type="button" className="control-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="control-btn" aria-expanded={open} onClick={toggle}>
         Layers {open ? "▾" : "▸"}
       </button>
       {open && (
@@ -58,7 +77,7 @@ export function LayerToggles({ layers, onChange }: { layers: LayerState; onChang
 export function Legend({ meta }: { meta: Meta }) {
   const scheme = useScheme();
   // Collapsed by default on every screen size; the header toggles it.
-  const [open, setOpen] = useState(false);
+  const [open, toggle] = useMenu("legend");
   const b = meta.tiers.breaks_pct;
   const c = meta.tiers.area_rate_cutoffs;
   const fmt = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 1 });
@@ -72,7 +91,7 @@ export function Legend({ meta }: { meta: Meta }) {
   });
   return (
     <div className="map-control legend">
-      <button type="button" className="control-btn legend-title" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="control-btn legend-title" aria-expanded={open} onClick={toggle}>
         Legend {open ? "▾" : "▸"}
       </button>
       {open && (
