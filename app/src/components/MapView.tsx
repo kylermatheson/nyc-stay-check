@@ -3,6 +3,7 @@ import { Circle, CircleMarker, MapContainer, Marker, Pane, TileLayer, useMap, us
 import L from "leaflet";
 import { tierColor, useScheme } from "../lib/colors";
 import type { AppData, Lookup } from "../lib/types";
+import type { Compared, Letter } from "../lib/compare";
 import { areaRadiusM } from "../lib/lookup";
 import { AttractionsLayer, BoroughLabels, CallsLayer, HexLayer } from "./MapLayers";
 import type { LayerState } from "./MapControls";
@@ -16,6 +17,22 @@ export interface Located {
 
 // Leaflet's default marker images break under bundlers; use a plain dot.
 const pinIcon = L.divIcon({ className: "pin", iconSize: [18, 18], iconAnchor: [9, 9] });
+
+// Compare spec P0-3: neutral lettered pins (dark pin, white letter) in both color schemes.
+const letterIcons = new Map<Letter, L.DivIcon>();
+export function letterIcon(letter: Letter): L.DivIcon {
+  let icon = letterIcons.get(letter);
+  if (!icon) {
+    icon = L.divIcon({
+      className: "letter-pin",
+      html: `<span>${letter}</span>`,
+      iconSize: [26, 34],
+      iconAnchor: [13, 34],
+    });
+    letterIcons.set(letter, icon);
+  }
+  return icon;
+}
 
 function ClickToPin({ onPick }: { onPick: (lat: number, lng: number) => void }) {
   useMapEvents({ click: (e) => onPick(e.latlng.lat, e.latlng.lng) });
@@ -55,12 +72,13 @@ interface Props {
   lookup: Lookup | null;
   layers: LayerState;
   located: Located | null;
+  compared: Compared[];
   locating: boolean;
   onLocate: () => void;
   onPick: (lat: number, lng: number) => void;
 }
 
-export function MapView({ data, lookup, layers, located, locating, onLocate, onPick }: Props) {
+export function MapView({ data, lookup, layers, located, compared, locating, onLocate, onPick }: Props) {
   const result = lookup?.kind === "result" ? lookup : null;
   // One circle for the area, centered on the pin: its fill is the area's tier (the group mean), not per-hex colors.
   const radiusM = result ? areaRadiusM(data, result.cell) : null;
@@ -117,6 +135,18 @@ export function MapView({ data, lookup, layers, located, locating, onLocate, onP
         </>
       )}
       {lookup && <Marker position={[lookup.lat, lookup.lng]} icon={pinIcon} interactive={false} />}
+      {/* Compared pins draw no circle; only the current result's area does. */}
+      {compared.map((c) => (
+        <Marker
+          key={c.letter}
+          position={[c.lookup.lat, c.lookup.lng]}
+          icon={letterIcon(c.letter)}
+          interactive={false}
+          keyboard={false}
+          title={`Location ${c.letter}`}
+          zIndexOffset={1000}
+        />
+      ))}
     </MapContainer>
   );
 }

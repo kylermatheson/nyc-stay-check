@@ -3,6 +3,7 @@
 // meta.json cutoffs, a marker at area_pct, and only the marker's tier labeled.
 import { tierColor, useScheme } from "../lib/colors";
 import { gaugeLabel, tierLabel } from "../lib/format";
+import { byLetter, compareGaugeLabel, stackLevels, type Compared } from "../lib/compare";
 import type { Hex, Meta } from "../lib/types";
 
 export function gaugeSegments(breaks: number[]): { tier: number; from: number; to: number }[] {
@@ -10,12 +11,65 @@ export function gaugeSegments(breaks: number[]): { tier: number; from: number; t
   return edges.slice(0, -1).map((from, i) => ({ tier: i + 1, from, to: edges[i + 1] }));
 }
 
-export function Gauge({ meta, hex }: { meta: Meta; hex: Hex }) {
+function Segments({ meta }: { meta: Meta }) {
   const scheme = useScheme();
-  const pos = Math.min(100, Math.max(0, hex.area_pct));
-  // Shift the marker and its label by the same share of their own width, so
+  return (
+    <>
+      {gaugeSegments(meta.tiers.breaks_pct).map((s, i, all) => (
+        <span
+          key={s.tier}
+          className={i === all.length - 1 ? "gauge-seg gauge-seg-last" : "gauge-seg"}
+          data-tier={s.tier}
+          style={{ width: `${s.to - s.from}%`, background: tierColor(s.tier, scheme) }}
+        />
+      ))}
+    </>
+  );
+}
+
+// Same edge-flush placement as the single marker: shift by a share of its own width.
+const placeAt = (pct: number) => {
+  const pos = Math.min(100, Math.max(0, pct));
+  return { left: `${pos}%`, transform: `translateX(-${pos}%)` };
+};
+
+// Compare spec P0-2: one shared bar, one marker per location, its letter in a
+// small circle above the bar. Markers within STACK_GAP points stack upward.
+export function CompareGauge({ meta, list }: { meta: Meta; list: Compared[] }) {
+  const levels = stackLevels(list.map((c) => ({ letter: c.letter, pct: c.lookup.hex.area_pct })));
+  const rows = Math.max(1, ...[...levels.values()].map((l) => l + 1));
+  return (
+    <div className="gauge compare-gauge" role="img" aria-label={compareGaugeLabel(meta, list)}>
+      <div className="gauge-ends" aria-hidden="true">
+        <span>Fewer calls</span>
+        <span>More calls</span>
+      </div>
+      <div className="compare-letters" aria-hidden="true" style={{ height: `${rows * 22}px` }}>
+        {byLetter(list).map((c) => (
+          <span
+            key={c.letter}
+            className="compare-letter"
+            data-letter={c.letter}
+            style={{ ...placeAt(c.lookup.hex.area_pct), bottom: `${levels.get(c.letter)! * 22}px` }}
+          >
+            {c.letter}
+          </span>
+        ))}
+      </div>
+      <div className="gauge-bar" aria-hidden="true">
+        <Segments meta={meta} />
+        {byLetter(list).map((c) => (
+          <span key={c.letter} className="gauge-marker" style={placeAt(c.lookup.hex.area_pct)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Gauge({ meta, hex }: { meta: Meta; hex: Hex }) {
+  // The marker and its label shift by the same share of their own width, so
   // they sit flush with the left edge at 0 and the right edge at 100.
-  const place = { left: `${pos}%`, transform: `translateX(-${pos}%)` };
+  const place = placeAt(hex.area_pct);
   return (
     <div className="gauge" role="img" aria-label={gaugeLabel(meta, hex)}>
       <div className="gauge-ends" aria-hidden="true">
@@ -23,14 +77,7 @@ export function Gauge({ meta, hex }: { meta: Meta; hex: Hex }) {
         <span>More calls</span>
       </div>
       <div className="gauge-bar" aria-hidden="true">
-        {gaugeSegments(meta.tiers.breaks_pct).map((s) => (
-          <span
-            key={s.tier}
-            className="gauge-seg"
-            data-tier={s.tier}
-            style={{ width: `${s.to - s.from}%`, background: tierColor(s.tier, scheme) }}
-          />
-        ))}
+        <Segments meta={meta} />
         <span className="gauge-marker" style={place} />
       </div>
       <div className="gauge-tier" aria-hidden="true">

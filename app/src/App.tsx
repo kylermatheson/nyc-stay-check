@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { loadData } from "./lib/data";
 import { geocode } from "./lib/geocode";
 import { lookupPoint } from "./lib/lookup";
@@ -8,6 +8,8 @@ import { ResultCard } from "./components/ResultCard";
 import { MapView, type Located } from "./components/MapView";
 import { LOCATE_MESSAGES, locateOnce, type LocateOutcome } from "./lib/locate";
 import { MethodPage } from "./components/MethodPage";
+import { CompareView } from "./components/CompareView";
+import { addState, compareFlow, initialFlow, isComparing, nextLetter, type Compared } from "./lib/compare";
 import { DEFAULT_LAYERS, FullscreenButton, LayerToggles, Legend, type LayerState } from "./components/MapControls";
 
 const useHash = () => {
@@ -25,7 +27,12 @@ type Status = { kind: "idle" } | { kind: "busy" } | { kind: "not-found"; query: 
 export default function App() {
   const [data, setData] = useState<AppData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [lookup, setLookup] = useState<Lookup | null>(null);
+  // Compare locations: held in memory for this visit only, never stored or sent. A refresh clears it.
+  // The current result lives in the same reducer, since a pick may be added to the comparison.
+  const [flow, dispatch] = useReducer(compareFlow, initialFlow);
+  const { lookup, list: compared } = flow;
+  const comparing = isComparing(flow);
+  const pick = (l: Lookup) => dispatch({ type: "pick", lookup: l });
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [layers, setLayers] = useState<LayerState>(DEFAULT_LAYERS);
   // Locate me: held in memory for this view only, never stored or sent.
@@ -57,12 +64,12 @@ export default function App() {
     try {
       const g = await geocode(q);
       if (g.kind === "not-found") {
-        setLookup(null);
+        dispatch({ type: "clear" });
         setStatus({ kind: "not-found", query: q });
         return;
       }
-      if (g.kind === "outside") setLookup({ kind: "outside", lat: g.hit.lat, lng: g.hit.lng, label: g.hit.label });
-      else setLookup(lookupPoint(data, g.hit.lat, g.hit.lng, g.hit.label));
+      if (g.kind === "outside") pick({ kind: "outside", lat: g.hit.lat, lng: g.hit.lng, label: g.hit.label });
+      else pick(lookupPoint(data, g.hit.lat, g.hit.lng, g.hit.label));
       setStatus({ kind: "idle" });
     } catch (e) {
       setStatus({ kind: "error", message: (e as Error).message });
@@ -92,13 +99,13 @@ export default function App() {
   function checkLocated() {
     if (!data || !located) return;
     setStatus({ kind: "idle" });
-    setLookup(lookupPoint(data, located.lat, located.lng, "Your location"));
+    pick(lookupPoint(data, located.lat, located.lng, "Your location"));
   }
 
   function onPick(lat: number, lng: number) {
     if (!data) return;
     setStatus({ kind: "idle" });
-    setLookup(lookupPoint(data, lat, lng, "Dropped pin"));
+    pick(lookupPoint(data, lat, lng, "Dropped pin"));
   }
 
   if (hash === "#method" && data) {
@@ -113,6 +120,7 @@ export default function App() {
           lookup={lookup}
           layers={layers}
           located={located}
+          compared={compared}
           locating={locating}
           onLocate={onLocate}
           onPick={onPick}
@@ -125,7 +133,9 @@ export default function App() {
           <FullscreenButton target={() => appRef.current} />
         </>
       )}
-      <aside className="panel" ref={panelRef}>
+      <aside className={comparing ? "panel comparing" : "panel"} ref={panelRef}>
+        <p className="sr-only" aria-live="polite">{flow.announce}</p>
+        <div className="panel-head">
         <h1>
           <button
             type="button"
@@ -137,6 +147,12 @@ export default function App() {
             NYC Stay Check <span aria-hidden="true">{panelOpen ? "▾" : "▸"}</span>
           </button>
         </h1>
+        {compared.length > 0 && (
+          <button type="button" className="compare-reset" onClick={() => dispatch({ type: "reset" })}>
+            Reset
+          </button>
+        )}
+        </div>
         <div id="panel-body" hidden={!panelOpen}>
         <p className="sub">How reported violent-call activity around a spot compares with the rest of NYC.</p>
         {loadError && <p className="error">Couldn't load the data: {loadError}</p>}
@@ -173,7 +189,38 @@ export default function App() {
                 <p>{status.message}. You can still drop a pin on the map.</p>
               </section>
             )}
-            {lookup && status.kind !== "not-found" && <ResultCard meta={data.meta} places={data.places} lookup={lookup} />}
+            {comparing ? (
+              <CompareView
+                meta={data.meta}
+                places={data.places}
+                list={compared}
+                armed={flow.armed}
+                notice={flow.notice}
+                onAdd={() => dispatch({ type: "add" })}
+                onRemove={(letter) => dispatch({ type: "remove", letter })}
+                onShow={(c: Compared) => dispatch({ type: "show", letter: c.letter })}
+              />
+            ) : (
+              <>
+                {flow.armed && compared.length === 1 && (
+                  <p className="armed-hint" role="status">
+                    Comparing from {compared[0].letter}. Click the map or search to add {nextLetter(compared)}.
+                  </p>
+                )}
+                {lookup && status.kind !== "not-found" && (
+                  <ResultCard
+                    meta={data.meta}
+                    places={data.places}
+                    lookup={lookup}
+                    compare={
+                      lookup.kind === "result" && !flow.armed
+                        ? { state: addState(compared, lookup), onAdd: () => dispatch({ type: "add" }) }
+                        : undefined
+                    }
+                  />
+                )}
+              </>
+            )}
             <p className="method-link">
               <a href="#method">How this works: data, method and limits</a>
             </p>
