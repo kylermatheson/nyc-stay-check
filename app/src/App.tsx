@@ -12,6 +12,7 @@ import { CompareView } from "./components/CompareView";
 import { addState, byLetter, compareFlow, initialFlow, isComparing, nextLetter, type Compared } from "./lib/compare";
 import { parseShare, SHARED_LABEL, type SharePoint } from "./lib/share";
 import { ShareButton } from "./components/ShareButton";
+import { useSheetDrag } from "./lib/sheetDrag";
 import { DEFAULT_LAYERS, FullscreenButton, LayerToggles, Legend, type LayerState } from "./components/MapControls";
 import { CITIES, cityAt, cityById, DEFAULT_CITY, type City } from "./lib/cities";
 
@@ -62,6 +63,7 @@ export default function App() {
   const hash = useHash();
   const appRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const sheetDrag = useSheetDrag(panelRef, panelOpen, setPanelOpen);
 
   // Publish the panel's height so map controls can sit above the phone bottom sheet.
   useEffect(() => {
@@ -218,7 +220,8 @@ export default function App() {
       <aside className={comparing ? "panel comparing" : "panel"} ref={panelRef}>
         <p className="sr-only" aria-live="polite">{flow.announce}</p>
         <p className="sr-only" aria-live="polite">{shareAnnounce}</p>
-        <div className="panel-head">
+        <div className="panel-head" {...sheetDrag}>
+        <div className="sheet-grip" aria-hidden="true" />
         <h1>
           <button
             type="button"
