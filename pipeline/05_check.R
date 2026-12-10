@@ -1,9 +1,9 @@
-# Step 5 (Phase 0 gate): hand-check the exported index at 10 test locations.
+# Step 5 (Phase 0 gate): hand-check the exported index at the city's test
+# locations (cfg$tests, at least 10 per city).
 # Counts are recomputed straight from the raw CSV with point-in-polygon tests
 # on the hex outlines, independent of the point_to_cell path 04_index.R uses,
 # then compared with hexes.json. Edge cases from the PRD are checked too.
-# Coordinates are fixed (no geocoding) so the check is reproducible.
-# Output: data/processed/phase0_check.csv; stops with an error on any mismatch.
+# Output: cfg$paths$check; stops with an error on any mismatch.
 
 source(here::here("pipeline", "config.R"))
 suppressPackageStartupMessages({
@@ -13,30 +13,11 @@ suppressPackageStartupMessages({
 sf_use_s2(FALSE)
 
 hexes <- fromJSON(file.path(cfg$paths$out_dir, "hexes.json"))
-boundary <- st_read(file.path(cfg$paths$out_dir, "nyc_boundary.geojson"), quiet = TRUE)
+boundary <- st_read(file.path(cfg$paths$out_dir, cfg$paths$boundary_out), quiet = TRUE)
 raw <- read_csv(cfg$paths$raw, show_col_types = FALSE) |>
   st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
 
-tests <- tribble(
-  ~label,                               ~lat,     ~lng,      ~expect,
-  "Empire State Building, Manhattan",   40.7484,  -73.9857,  "indexed",
-  "Times Square, Manhattan",            40.7580,  -73.9855,  "indexed",
-  "Grand Central, Manhattan",           40.7527,  -73.9772,  "indexed",
-  "7th Ave & 9th St, Park Slope",       40.6672,  -73.9810,  "indexed",
-  "Bedford Ave L, Williamsburg",        40.7171,  -73.9566,  "indexed",
-  "30th Ave & Steinway St, Astoria",    40.7656,  -73.9150,  "indexed",
-  "Main St & Roosevelt Ave, Flushing",  40.7596,  -73.8303,  "indexed",
-  "Yankee Stadium, Bronx",              40.8296,  -73.9262,  "indexed",
-  "Fordham Rd & Grand Concourse",       40.8622,  -73.8977,  "indexed",
-  "St. George Ferry Terminal, SI",      40.6437,  -74.0733,  "indexed",
-  # Indexed through the 86th St Transverse and East Drive (a car-free drive,
-  # tagged pedestrian in OSM), so it has 0 calls but stays in the index.
-  "Central Park, Great Lawn",           40.7813,  -73.9665,  "indexed",
-  # Park interior with no street: falls back to the nearest street hex.
-  "Central Park, Turtle Pond",          40.7770,  -73.9690,  "nearest",
-  "Hudson River (open water)",          40.7600,  -74.0100,  "outside",
-  "Hoboken, NJ",                        40.7440,  -74.0324,  "outside"
-)
+tests <- cfg$tests
 
 # Count raw calls inside a set of hex outlines, by polygon test.
 calls_in <- function(cells) {
@@ -58,13 +39,15 @@ nearest_indexed <- function(cell, max_k = 10) {
 
 check_point <- function(label, lat, lng, expect) {
   pt <- st_sfc(st_point(c(lng, lat)), crs = 4326)
-  in_nyc <- lengths(st_intersects(pt, boundary)) > 0
+  in_city <- lengths(st_intersects(pt, boundary)) > 0
   cell <- point_to_cell(pt, res = cfg$h3_res)
-  used <- if (cell %in% hexes$h3) cell else if (in_nyc) nearest_indexed(cell) else NA_character_
+  used <- if (cell %in% hexes$h3) cell else if (in_city) nearest_indexed(cell) else NA_character_
   row <- hexes[hexes$h3 %in% used, ]
 
-  if (!in_nyc) {
-    return(tibble(label, cell, in_nyc, used_cell = NA_character_, note = "NYC only message",
+  # The CSV column keeps its original name, in_nyc, so NYC's output is unchanged.
+  if (!in_city) {
+    return(tibble(label, cell, in_nyc = in_city, used_cell = NA_character_,
+                  note = paste(cfg$short_name, "only message"),
                   calls = NA, calls_check = NA, area_calls = NA, area_check = NA,
                   area_pct = NA, pct_check = NA, area_pct_higher = NA, higher_check = NA,
                   area_tier = NA, hex_tier = NA,
@@ -80,7 +63,7 @@ check_point <- function(label, lat, lng, expect) {
 
   calls_check <- calls_in(used)
   tibble(
-    label, cell, in_nyc, used_cell = used,
+    label, cell, in_nyc = in_city, used_cell = used,
     note = if (used == cell) "in index" else "nearest street hex",
     calls = row$calls, calls_check,
     area_calls = row$area_calls, area_check,
@@ -104,7 +87,8 @@ zero_sample <- zero[sample(nrow(zero), 20), ]
 zero_ok <- all(zero$hex_pct == 0, zero$hex_tier == 1) &&
   all(purrr::map_int(zero_sample$h3, calls_in) == 0)
 
-write_csv(results, here("data", "processed", "phase0_check.csv"))
+dir.create(dirname(cfg$paths$check), showWarnings = FALSE, recursive = TRUE)
+write_csv(results, cfg$paths$check)
 print(select(results, label, note, calls, calls_check, area_calls, area_check,
              area_pct, pct_check, area_pct_higher, higher_check, area_tier, pass), n = Inf, width = Inf)
 message("Zero-call hexes: ", nrow(zero), "; all lowest hex tier and sample of 20 has no raw calls: ", zero_ok)

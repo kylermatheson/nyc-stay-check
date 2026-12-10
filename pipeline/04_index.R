@@ -1,7 +1,7 @@
 # Step 4: build the location index and export it for the React app.
 #
-#   1. Index hexes = every H3 res-9 hex in NYC that contains an OSM street
-#      (zero-call hexes included), plus any hex on NYC land that had a call
+#   1. Index hexes = every H3 res-9 hex in the city that contains an OSM street
+#      (zero-call hexes included), plus any hex on city land that had a call
 #      but no street, so no in-city call is dropped.
 #   2. Count violent calls per hex.
 #   3. Area value per hex = mean calls per indexed hex across the hex and its
@@ -9,11 +9,12 @@
 #      indexed neighbors aren't ranked artificially low.
 #   4. Percentile rank and tier for both the area value (headline) and the
 #      single-hex count (secondary detail), from the citywide distribution.
+#      Each city is ranked only against itself.
 #
-# Outputs (app/public/data/):
+# Outputs (cfg$paths$out_dir; NYC: app/public/data/):
 #   hexes.json            one row per indexed hex
 #   meta.json             date range, filter, tier cutoffs, row counts
-#   nyc_boundary.geojson  simplified land boundary for the "NYC only" check
+#   cfg$paths$boundary_out  simplified land boundary for the "not covered" check
 #   places.json           attractions and borough labels for the map
 #   call_points.json      violent calls grouped by reported coordinate [lat, lng, n]
 
@@ -46,14 +47,15 @@ stopifnot(nrow(calls) == nrow(calls_raw))  # every downloaded row is in the lock
 
 total <- fromJSON(cfg$paths$total)
 
-if (!file.exists(cfg$paths$boroughs)) {
-  dir.create(dirname(cfg$paths$boroughs), showWarnings = FALSE, recursive = TRUE)
-  download.file(cfg$boroughs_url, cfg$paths$boroughs, quiet = TRUE)
+if (!file.exists(cfg$paths$boundary)) {
+  dir.create(dirname(cfg$paths$boundary), showWarnings = FALSE, recursive = TRUE)
+  download.file(cfg$boundary$url, cfg$paths$boundary, quiet = TRUE)
 }
-boros <- st_read(cfg$paths$boroughs, quiet = TRUE) |> st_make_valid()
-nyc <- st_union(boros)
+# City limits in parts (NYC: the five boroughs).
+parts <- st_read(cfg$paths$boundary, quiet = TRUE) |> st_make_valid()
+city_land <- st_union(parts)
 
-# ---- OSM streets, all five boroughs (cached) -------------------------------
+# ---- OSM streets, every part of the city (cached) --------------------------
 
 if (file.exists(cfg$paths$streets)) {
   streets <- readRDS(cfg$paths$streets)
@@ -78,17 +80,18 @@ if (file.exists(cfg$paths$streets)) {
     }
     stop("Could not fetch OSM streets from any Overpass mirror.")
   }
-  # Each borough is cached on its own so a failed run keeps finished ones.
-  streets <- purrr::map_dfr(seq_len(nrow(boros)), function(i) {
-    boro_file <- sub("\\.rds$", paste0("_", boros$borocode[i], ".rds"), cfg$paths$streets)
-    if (file.exists(boro_file)) return(readRDS(boro_file))
-    message("Fetching OSM streets: ", boros$boroname[i])
-    lines <- fetch_lines(st_bbox(boros[i, ]))
+  # Each part is cached on its own so a failed run keeps finished ones.
+  dir.create(dirname(cfg$paths$streets), showWarnings = FALSE, recursive = TRUE)
+  streets <- purrr::map_dfr(seq_len(nrow(parts)), function(i) {
+    part_file <- sub("\\.rds$", paste0("_", parts[[cfg$boundary$part_id]][i], ".rds"), cfg$paths$streets)
+    if (file.exists(part_file)) return(readRDS(part_file))
+    message("Fetching OSM streets: ", parts[[cfg$boundary$part_name]][i])
+    lines <- fetch_lines(st_bbox(parts[i, ]))
     for (k in c("name", "bridge", "tunnel")) {
       if (!k %in% names(lines)) lines[[k]] <- NA_character_
     }
     lines <- select(lines, osm_id, highway, name, bridge, tunnel)
-    saveRDS(lines, boro_file)
+    saveRDS(lines, part_file)
     lines
   }) |>
     distinct(osm_id, .keep_all = TRUE)
@@ -100,15 +103,15 @@ streets <- streets |>
          is.na(bridge) | bridge == "no",
          is.na(tunnel) | tunnel == "no")
 
-# Points every street_sample_m metres along each street, kept only if on NYC land.
+# Points every street_sample_m metres along each street, kept only if on city land.
 street_pts <- streets |>
   st_geometry() |>
-  st_transform(32618) |>
+  st_transform(cfg$utm_epsg) |>
   st_segmentize(dfMaxLength = cfg$street_sample_m) |>
   st_cast("MULTIPOINT") |>
   st_cast("POINT") |>
   st_transform(4326)
-street_pts <- street_pts[lengths(st_intersects(street_pts, nyc)) > 0]
+street_pts <- street_pts[lengths(st_intersects(street_pts, city_land)) > 0]
 street_cells <- unique(point_to_cell(street_pts, res = cfg$h3_res))
 message("Street hexes: ", length(street_cells))
 
@@ -121,10 +124,10 @@ n_missing_coords <- n_downloaded - nrow(calls)
 call_pts <- st_as_sf(calls, coords = c("longitude", "latitude"), crs = 4326)
 calls$h3 <- point_to_cell(call_pts, res = cfg$h3_res)
 
-# Hexes with calls but no street: keep the ones that touch NYC land.
+# Hexes with calls but no street: keep the ones that touch city land.
 extra <- setdiff(unique(calls$h3), street_cells)
 extra_poly <- cell_to_polygon(extra, simple = FALSE)
-call_only_cells <- extra[lengths(st_intersects(extra_poly, nyc)) > 0]
+call_only_cells <- extra[lengths(st_intersects(extra_poly, city_land)) > 0]
 
 index_cells <- c(street_cells, call_only_cells)
 calls_indexed <- calls |> filter(h3 %in% index_cells)
@@ -145,7 +148,7 @@ area <- tibble(h3 = rep(hexes$h3, lengths(disk)), nb = unlist(disk)) |>
 hexes <- left_join(hexes, area, by = "h3")
 
 # Share of indexed hexes with a strictly lower value, in whole percent, so
-# "more reported violent calls than X% of NYC areas" is literally true.
+# "more reported violent calls than X% of areas in the city" is literally true.
 pct_lower <- function(x) floor(100 * (min_rank(x) - 1) / length(x))
 # Share with a strictly higher value, for "fewer reported violent calls than X%".
 # Computed on its own, never as 100 - pct_lower: ties (such as the zero-call
@@ -179,12 +182,12 @@ hexes_out <- hexes |>
   arrange(h3)
 write_json(hexes_out, file.path(cfg$paths$out_dir, "hexes.json"), dataframe = "rows")
 
-boundary <- nyc |>
-  st_transform(32618) |>
+boundary <- city_land |>
+  st_transform(cfg$utm_epsg) |>
   st_simplify(preserveTopology = TRUE, dTolerance = 20) |>
   st_transform(4326) |>
-  st_sf(name = "New York City", geometry = _)
-boundary_path <- file.path(cfg$paths$out_dir, "nyc_boundary.geojson")
+  st_sf(name = cfg$name, geometry = _)
+boundary_path <- file.path(cfg$paths$out_dir, cfg$paths$boundary_out)
 if (file.exists(boundary_path)) file.remove(boundary_path)
 st_write(boundary, boundary_path, quiet = TRUE, layer_options = "COORDINATE_PRECISION=5")
 
@@ -202,15 +205,15 @@ call_points <- calls_indexed |>
 write_json(as.matrix(mutate(call_points, across(c(latitude, longitude), \(x) round(x, 5)))), file.path(cfg$paths$out_dir, "call_points.json"), digits = NA)
 
 type_counts <- calls_indexed |> count(typ_desc, category, name = "calls") |> arrange(category, desc(calls))
-hex_area_km2 <- mean(as.numeric(st_area(st_transform(cell_to_polygon(sample(index_cells, min(500, length(index_cells)))), 32618)))) / 1e6
+hex_area_km2 <- mean(as.numeric(st_area(st_transform(cell_to_polygon(sample(index_cells, min(500, length(index_cells)))), cfg$utm_epsg)))) / 1e6
 
 meta <- list(
   generated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   source = list(
-    name = "NYPD Calls for Service (Historic)",
-    publisher = "NYC Open Data",
+    name = cfg$source$name,
+    publisher = cfg$source$publisher,
     dataset_id = cfg$dataset_id,
-    url = "https://data.cityofnewyork.us/d/d6zx-ckhd",
+    url = cfg$source$url,
     downloaded_at = total$downloaded_at
   ),
   date_range = list(
@@ -218,11 +221,7 @@ meta <- list(
     end = format(max(calls_indexed$incident_date))
   ),
   filter = list(
-    description = paste(
-      "Violent-call proxy: assault, robbery, firearm, knife and ShotSpotter call types,",
-      "including shots-fired investigations. Domestic call types (FAMILY, CHILD ABUSE)",
-      "are left out because they mostly happen inside homes."
-    ),
+    description = cfg$filter_description,
     categories = sort(unique(types$category)),
     call_types = type_counts
   ),
@@ -236,7 +235,7 @@ meta <- list(
     street_sample_m = cfg$street_sample_m,
     call_locations = nrow(call_points),
     street_source = "OpenStreetMap contributors (Overpass API), bridges and tunnels excluded",
-    boundary_source = "NYC Open Data, Borough Boundaries (gthc-hcne), water areas excluded"
+    boundary_source = cfg$boundary$source
   ),
   tiers = list(
     method = paste(

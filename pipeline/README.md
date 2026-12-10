@@ -1,7 +1,18 @@
 # NYC Stay Check: data pipeline (Phase 0)
 
-Turns NYPD calls for service into the location index the React app reads.
-Settings (date range, H3 resolution, tier bands, street types) live in `config.R`.
+Turns police calls for service into the location index the React app reads.
+One pipeline serves every city:
+
+- `config.R` holds the shared method (date range, H3 resolution, tier bands, street types) and the helpers.
+- `cities/<city>.R` holds everything specific to one city: dataset and field names, boundary, UTM zone, the
+  violent-type rule, landmarks, Phase 0 test locations and file paths.
+
+Every script takes the city as its first argument and defaults to `nyc`
+(`Rscript pipeline/04_index.R nyc`). Adding a city means adding a city file and
+running the steps below for it; the scripts don't change. A new city's files
+go to `data/raw/<city>/`, `data/processed/<city>/`, `pipeline/violent_types_<city>.csv`
+and `app/public/data/<city>/`. NYC keeps its original paths, shown below,
+until the app loads data per city.
 
 Run from the project root, in order:
 
@@ -14,13 +25,13 @@ Run from the project root, in order:
 | `05_check.R` | Phase 0 gate: recounts 14 test locations from the raw CSV by polygon test and compares with `hexes.json` | `data/processed/phase0_check.csv` |
 
 ```bash
-for s in 01_call_types 02_lock_filter 03_download 04_index 05_check; do Rscript pipeline/$s.R || break; done
+for s in 01_call_types 02_lock_filter 03_download 04_index 05_check; do Rscript pipeline/$s.R nyc || break; done
 ```
 
 An optional `SOCRATA_APP_TOKEN` environment variable avoids throttling. If the
 raw extract is missing, `04_index.R` stops; it never substitutes sample data.
 
-## Method choices
+## Method choices (NYC)
 
 - **Filter:** assault, robbery, firearm, knife, ShotSpotter and shots-fired types; FAMILY and CHILD ABUSE (domestic) types left out. 82 call types.
 - **Index:** every res-9 hex on NYC land crossed by an OSM street (motorways, footways, service roads, bridges and tunnels excluded), including zero-call hexes, plus 62 land hexes that had calls but no street, so no call inside NYC is dropped.
